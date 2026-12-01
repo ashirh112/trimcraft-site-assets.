@@ -26,6 +26,9 @@
   // the same drift the stylesheet gives each colour field: seconds, x and y in vmax, turn in degrees, scale
   var DRIFT = { b1: [34, 14, 8, 0, 1.12], b2: [46, -12, 10, 40, 1.15], b3: [40, -10, 12, 0, .9], b4: [26, 18, -3, 0, 1.2] };
   var EXT = [-1620, 530, 3420, 1830]; // everything the drawing contains, in its own units
+  // The floor drawing can be drawn into the same canvas too (W.TC_BGC_FX = true). On the laptops measured that was no
+  // faster than leaving it as its own layer, so by default only the five colour fields are merged.
+  var FX = !!W.TC_BGC_FX;
 
   function start() {
     var bg = D.querySelector('.tc3d-root .tc-bg'); if (!bg) return;
@@ -67,7 +70,7 @@
     function measure() {
       Wd = bg.clientWidth; Ht = bg.clientHeight; dpr = Math.min(W.devicePixelRatio || 1, 3);
       vm = Math.max(W.innerWidth, W.innerHeight) / 100;
-      var pw = Math.max(2, Math.round(Wd * dpr)), phh = Math.max(2, Math.round(Ht * dpr));
+      var cs = FX ? dpr : 1, pw = Math.max(2, Math.round(Wd * cs)), phh = Math.max(2, Math.round(Ht * cs));
       if (cv.width !== pw || cv.height !== phh) { cv.width = pw; cv.height = phh; }
       var bw = Math.max(2, Math.round(Wd)), bh = Math.max(2, Math.round(Ht));
       if (off.width !== bw || off.height !== bh) { off.width = bw; off.height = bh; }
@@ -126,7 +129,7 @@
       t0 = now; live = true;
       bg.appendChild(cv); // after the drawing, which must stay the first child
       draw(now);
-      H.classList.add('tc-bgc');
+      H.classList.add('tc-bgc'); if (FX) H.classList.add('tc-bgc-fx');
     }
     function pulse(ms, dur) { // 0 at rest, 1 at the peak, eased both ways, as the stylesheet's keyframes do
       if (still) return 0;
@@ -149,6 +152,7 @@
       // They drift a few pixels a second, so they are repainted ten times a second (at once when the cursor light moves).
       var mk = bg.style.getPropertyValue('--bx') + '|' + bg.style.getPropertyValue('--by');
       var fresh = now - blobAt >= 100 || mk !== blobKey || !blobAt;
+      if (!FX) { if (!fresh) return; ox = cx; off = cv; }
       if (fresh) { blobAt = now; blobKey = mk; ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, off.width, off.height); }
       for (i = 0; fresh && i < info.length; i++) {
         o = info[i]; d = DRIFT[o.k]; gx = 0; gy = 0; gr = 0; gs = 1;
@@ -169,6 +173,7 @@
         grad = ox.createRadialGradient(0, 0, 0, 0, 0, 1); grad.addColorStop(0, o.c0); grad.addColorStop(1, o.c1);
         ox.fillStyle = grad; ox.fillRect(-1, -1, 2, 2);
       }
+      if (!FX) return;
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.filter = 'none';
       cx.clearRect(0, 0, cv.width, cv.height);
       cx.drawImage(off, 0, 0, cv.width, cv.height);
@@ -203,15 +208,16 @@
         var hidden = D.hidden || parseFloat(bg.style.opacity) < .004;
         if (!hidden) {
           var p = pose();
-          if (!covers(p)) build();
-          if (live && !W.__tcBgcOff) {
+          if (FX && !covers(p)) build();
+          if (live && !W.__tcBgcOff && !FX) draw(now);
+          else if (live && !W.__tcBgcOff) {
             var key = bg.style.getPropertyValue('--bx') + '|' + bg.style.getPropertyValue('--by') + '|' + bg.style.getPropertyValue('--react') + '|' + cv.width + 'x' + cv.height + (parts ? parts.k : 0);
-            if (now - drawnAt >= 30 || key !== drawnKey || Math.abs(p[0] - drawnPose[0]) > .12 || Math.abs(p[1] - drawnPose[1]) > .12 || Math.abs(p[2] - drawnPose[2]) > .00008) {
+            if (now - drawnAt >= (FX ? 30 : 100) || key !== drawnKey || Math.abs(p[0] - drawnPose[0]) > .12 || Math.abs(p[1] - drawnPose[1]) > .12 || Math.abs(p[2] - drawnPose[2]) > .00008) {
               drawnAt = now; drawnPose = p; drawnKey = key; draw(now);
             }
           }
           var dbg = W.__tcDbg, sf = dbg && dbg.pr && dbg.pr.info ? dbg.pr.info.render.frame : -1;
-          if (live && sf >= 0 && sf === lastScene && now - flipAt > 1000 && !W.__tcHold && !W.__tcSkip) {
+          if (FX && live && sf >= 0 && sf === lastScene && now - flipAt > 1000 && !W.__tcHold && !W.__tcSkip) {
             flipAt = now; again = false; setTimeout(function () { requestAnimationFrame(frame); }, 0);
           }
           lastScene = sf;
@@ -222,6 +228,7 @@
     var rz = 0;
     W.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { try { measure(); } catch (e) {} }, 120); });
     measure();
+    if (!FX) takeOver();
     requestAnimationFrame(frame);
   }
 
