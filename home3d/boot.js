@@ -303,7 +303,20 @@
       start();
     };
     EV.forEach(function (t) { W.addEventListener(t, kick, { capture: true, passive: true }); });
-    var later = function () { setTimeout(kick, 3000); };
+    // without any input: once the page has loaded and nothing more has been downloading for 3 seconds
+    var later = function () {
+      var t0 = performance.now();
+      var iv = setInterval(function () {
+        if (kicked) return clearInterval(iv);
+        var last = t0;
+        try {
+          var r = performance.getEntriesByType('resource');
+          for (var i = r.length - 1; i >= 0 && i > r.length - 40; i--) last = Math.max(last, r[i].responseEnd || 0);
+        } catch (e) {}
+        var now = performance.now();
+        if (now - last >= 3000 || now - t0 > 12000) { clearInterval(iv); kick(); }
+      }, 500);
+    };
     if (D.readyState === 'complete') later(); else W.addEventListener('load', later);
   }).catch(abort);
 })();
