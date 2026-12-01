@@ -40,20 +40,11 @@
       'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js'];
 
   // every script starts downloading now, side by side; they still run one after another, in order, from the cache
-  // (with the poster on the page they start once the poster has arrived, so the poster is never kept waiting)
-  var preAll = function () {
-    SCRIPTS.forEach(function (f) {
-      var l = D.createElement('link');
-      l.rel = 'preload'; l.as = 'script'; l.href = src(f);
-      D.head.appendChild(l);
-    });
-  };
-  (function () {
-    var pi = D.querySelector('picture.tc-poster img'), did = false;
-    var go = function () { if (!did) { did = true; preAll(); } };
-    if (!pi || pi.complete || D.readyState === 'complete') return go();
-    pi.addEventListener('load', go); pi.addEventListener('error', go); W.addEventListener('load', go);
-  })();
+  SCRIPTS.forEach(function (f) {
+    var l = D.createElement('link');
+    l.rel = 'preload'; l.as = 'script'; l.href = src(f);
+    D.head.appendChild(l);
+  });
 
   /* Touch screens: the address bar slides in and out while you scroll, which changes the window height and
      fires resize. The scene would rebuild its canvas and re-measure every part each time, so scrolling hitches.
@@ -143,17 +134,86 @@
      2. every picture is handed to the graphics card, a few per frame;
      3. the scene's shaders are compiled again, now including the materials those photos created;
      4. the scene has to draw three quick frames in a row before the loader lets go. */
+  /* Until the loader has lifted, everything that moves in the opening picture is held at its starting pose (the scene
+     itself holds its clock and ignores the pointer): the background colour fields and the floor glow. The poster is a
+     picture of exactly this pose, so poster, loader and live scene show the same image and the hand-over cannot be seen. */
+  (function holdPose() {
+    if (W.__tcRevealAt) { W.__tcSkip = false; return; }
+    try {
+      var bg = D.querySelector('.tc3d-root .tc-bg');
+      if (bg) {
+        if (W.__tcBgcSync) W.__tcBgcSync();
+        if (bg.style.getPropertyValue('--bx')) { bg.style.removeProperty('--bx'); bg.style.removeProperty('--by'); }
+        if (bg.getAnimations) bg.getAnimations({ subtree: true }).forEach(function (a) { try { a.currentTime = 0; } catch (e) {} });
+      }
+    } catch (e) {}
+    requestAnimationFrame(holdPose);
+  })();
+
+  /* The scene's very first drawing hands every shape to the graphics card. Done in one go that froze the page for
+     about a quarter of a second, so it is done a few shapes at a time, behind the poster. */
+  W.__tcPre = function (doneCb) {
+    var d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi, ms = [], i = 0, fin = false;
+    var end = function () {
+      if (fin) return; fin = true;
+      ms.forEach(function (o) { o.visible = true; });
+      try { doneCb(); } catch (e) {}
+    };
+    try {
+      if (!pr || !sc || !cam) return end();
+      sc.traverseVisible(function (o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) ms.push(o); });
+      ms.forEach(function (o) { o.visible = false; });
+      setTimeout(end, 4000);
+      var step = function () {
+        if (fin) return;
+        try {
+          var s0 = performance.now(), b;
+          do {
+            b = ms.slice(i, i + 3); i += 3;
+            b.forEach(function (o) { o.visible = true; });
+            pr.render(sc, cam);
+            b.forEach(function (o) { o.visible = false; });
+          } while (i < ms.length && performance.now() - s0 < 8);
+        } catch (e) { return end(); }
+        if (i >= ms.length) return end();
+        setTimeout(step, 0);
+      };
+      step();
+    } catch (e) { end(); }
+  };
+
   W.__tcWarm = function (doneCb) {
     var t0 = performance.now(), fin = false, d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi;
     var CAP = phone ? 1500 : 3500;
-    var end = function () { if (!fin) { fin = true; try { doneCb(); } catch (e) {} } };
+    var end = function () {
+      if (fin) return; fin = true;
+      try { doneCb(); } catch (e) {}
+      try {
+        var pl = D.querySelector('.tc3d-root .tc-poster-live');
+        if (pl) { pl.style.opacity = '0'; setTimeout(function () { pl.remove(); }, 700); }
+      } catch (e) {}
+      // the scene now stands still on exactly the picture the poster shows, so nothing is redrawn while the loader lifts
+      W.__tcSkip = true;
+      var un = function () { W.__tcSkip = false; W.removeEventListener('resize', un); };
+      W.addEventListener('resize', un);
+      setTimeout(un, 6000);
+    };
     setTimeout(end, CAP + 3500); // never hold the opening longer than this
     try {
       var q = W.__tcXq || [], pend = q.length, og = W.__tcGate;
       W.__tcXq = [];
+      // each photo is prepared in its own short task, never several in one frame
+      var gq = [], gbusy = false;
+      var gpump = function () {
+        if (W.__tcRevealAt) { while (gq.length) { og ? og(gq.shift()) : gq.shift()(); } gbusy = false; return; }
+        var s0 = performance.now();
+        while (gq.length && performance.now() - s0 < 5) { try { gq.shift()(); } catch (e) {} pend--; }
+        if (gq.length) setTimeout(gpump, 0); else gbusy = false;
+      };
       W.__tcGate = function (fn) {
         if (W.__tcRevealAt) return og ? og(fn) : fn();
-        try { fn(); } finally { pend--; }
+        gq.push(fn);
+        if (!gbusy) { gbusy = true; setTimeout(gpump, 0); }
       };
       q.forEach(function (f) { try { f(); } catch (e) { pend--; } });
       var stage = 0, texs = null, ti = 0, tStage = 0, last = 0, good = 0;
@@ -175,7 +235,7 @@
               });
             }
             var s0 = performance.now();
-            while (ti < texs.length && performance.now() - s0 < 10) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
+            while (ti < texs.length && performance.now() - s0 < 5) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
             if (ti >= texs.length || now - tStage > 1500) {
               stage = 2; tStage = now;
               var nx = function () { stage = 3; tStage = performance.now(); good = 0; last = 0; };
@@ -229,26 +289,32 @@
     var s = D.createElement('script');
     s.src = src(SCRIPTS[i]);
     s.async = false;
-    s.onload = function () { load(i + 1, end); };
+    s.onload = function () {
+      // the scene script builds itself in short steps; the next script waits until it has finished
+      var p = /app\.js/.test(SCRIPTS[i]) && W.__tcAppP;
+      if (p && p.then) p.then(function () { load(i + 1, end); }, abort); else load(i + 1, end);
+    };
     s.onerror = abort;
     D.body.appendChild(s);
   }
 
   // the scene takes over the screen with its own loader, as the original page opens
+  var shown = false, ready = false, showing = false;
+  function settle() { W.dispatchEvent(new Event('resize')); restore(); if (coarse) tint(); }
   function show() {
-    if (done) return;
-    done = true;
+    if (done || showing) return;
+    showing = true;
     if (W.scrollY) W.scrollTo(0, 0);
     H.classList.add('tc3d-fade');
     root.removeAttribute('aria-hidden');
     root.inert = false;
     setTimeout(function () {
+      if (!root.parentNode) return; // given up in the meantime
       if (W.scrollY) W.scrollTo(0, 0);
       H.classList.add('tc3d-on');
       H.classList.remove('tc3d-fade', 'tc3d-hold', 'tc3d-lift');
       W.dispatchEvent(new Event('resize'));
-      restore();
-      if (coarse) tint();
+      shown = true; if (ready) settle();
     }, 260);
   }
 
@@ -325,13 +391,15 @@
   function start() {
     var restoreW = hook(W), restoreD = hook(D);
     W.setInterval = function () { var id = origInterval.apply(W, arguments); timers.push(id); return id; };
-    var guard = setTimeout(abort, 20000);
+    var guard = setTimeout(abort, 30000);
+    show(); // the scene's loader takes over the screen now; its ink animation is the first script, the rest loads behind it
     load(0, function () {
       clearTimeout(guard);
       cap = false; restoreW(); restoreD(); W.setInterval = origInterval;
       fire('DOMContentLoaded'); fire('load');
       wire();
-      show();
+      done = true;
+      ready = true; if (shown) settle();
     });
   }
 
@@ -353,39 +421,33 @@
     root.innerHTML = r[0].split('{{B}}').join(B).split('{{Y}}').join(Y).split('{{N}}').join(String(N));
     D.body.insertBefore(root, D.body.firstChild);
     H.classList.add('tc3d');
-    /* Poster first: the page shows a still picture of the opening scene straight away (the <picture class="tc-poster">
-       in the page). The same picture goes behind the scene's own loader, so the hand-over cannot be seen, and the
-       scene's scripts run on the first movement, touch or key, or 3 seconds after the page has loaded. Coming back
-       with the Back button, or a page without the poster, starts at once as before. */
-    var tp = D.querySelector('picture.tc-poster'), ld = root.querySelector('.loader');
-    if (!tp || !ld || W.TC_NOW || /[?&]now=1/.test(location.search) || backTarget()) return start();
-    try {
-      var inner = tp.cloneNode(true);
-      inner.className = 'tc-poster-in';
-      ld.insertBefore(inner, ld.firstChild);
-      ld.classList.add('has-poster');
-    } catch (e) {}
-    var kicked = false, EV = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
-    var kick = function () {
-      if (kicked) return; kicked = true;
-      EV.forEach(function (t) { W.removeEventListener(t, kick, true); });
-      start();
+    /* The opening: the scene's own loader (ink dots gathering into the wordmark) is on screen from the first moment and
+       everything heavy happens behind it. A still picture of the scene's first frame lies exactly over the 3D canvas;
+       when the live scene has drawn that same frame the picture fades out over it, so the change cannot be seen even
+       on a slow device where the loader has already gone. A Back visit returns into the story, so it gets no picture. */
+    W.__tcMkPoster = function () {
+      var tp = D.querySelector('picture.tc-poster img'), gl = root.querySelector('#gl');
+      if (!tp || !gl) return null;
+      // the picture taken at the window shape closest to this one (the page's own <picture> can only go by the visible
+      // window; the canvas is as tall as the screen with the browser bars away, and that is the shape that counts here)
+      var base = (tp.getAttribute('src') || '').replace(/[^\/]+$/, ''), r = gl.getBoundingClientRect();
+      var a = (r.width || W.innerWidth) / Math.max(1, r.height || W.innerHeight);
+      var T = W.innerWidth < 820 ? [['m046', .462], ['m052', .52], ['m060', .6], ['m075', .75]]
+        : [['d160', 1.6], ['d178', 1.778], ['d190', 1.9], ['d205', 2.05], ['d225', 2.25]];
+      var best = T[0];
+      T.forEach(function (t) { if (Math.abs(t[1] - a) < Math.abs(best[1] - a)) best = t; });
+      var pl = D.createElement('div'), im = new Image();
+      pl.className = 'tc-poster-live';
+      im.alt = ''; im.decoding = 'async';
+      im.srcset = base + best[0] + '-1x.webp 1x, ' + base + best[0] + '-2x.webp 2x';
+      im.src = base + best[0] + '-1x.webp';
+      pl.appendChild(im);
+      gl.parentNode.insertBefore(pl, gl.nextSibling);
+      return pl;
     };
-    EV.forEach(function (t) { W.addEventListener(t, kick, { capture: true, passive: true }); });
-    // without any input: once the page has loaded and nothing more has been downloading for 3 seconds
-    var later = function () {
-      var t0 = performance.now();
-      var iv = setInterval(function () {
-        if (kicked) return clearInterval(iv);
-        var last = t0;
-        try {
-          var r = performance.getEntriesByType('resource');
-          for (var i = r.length - 1; i >= 0 && i > r.length - 40; i--) last = Math.max(last, r[i].responseEnd || 0);
-        } catch (e) {}
-        var now = performance.now();
-        if (now - last >= 3000 || now - t0 > 12000) { clearInterval(iv); kick(); }
-      }, 500);
-    };
-    if (D.readyState === 'complete') later(); else W.addEventListener('load', later);
+    try { if (!backTarget()) W.__tcMkPoster(); } catch (e) {}
+    // the page was slow to get here and the plain wordmark is already showing: the loader starts on the finished wordmark
+    if (performance.now() > 1700) W.__tcInkDur = 1;
+    start();
   }).catch(abort);
 })();

@@ -1195,7 +1195,6 @@ html.tc3d .tc3d-root .tc-bg::after{inset:auto;left:90%;top:30%;width:10%;height:
 html.tc3d .tc3d-root .grain{inset:-96px;animation-name:tcgr2}
 
 /* ---------- poster first: the still of the opening scene sits behind the loader's label and counter ---------- */
-html.tc3d .tc3d-root .loader>.tc-poster-in{position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
-html.tc3d .tc3d-root .loader>.tc-poster-in img{display:block;width:100%;height:100%;object-fit:cover;object-position:67% 50%}
-html.tc3d .tc3d-root .loader.has-poster .em,html.tc3d .tc3d-root .loader.has-poster .sheen{display:none}
-html.tc3d .tc3d-root .loader.has-poster .meta{z-index:1}
+html.tc3d .tc3d-root .tc-poster-live{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh;display:block;z-index:1;pointer-events:none;opacity:1;transition:opacity .5s ease}
+html.tc3d .tc3d-root .tc-poster-live img{display:block;width:100%;height:100%;object-fit:cover;object-position:67% 50%}
+@media (max-width:819px){html.tc3d .tc3d-root .tc-poster-live img{object-position:50% 50%}}

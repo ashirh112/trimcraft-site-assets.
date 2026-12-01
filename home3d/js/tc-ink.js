@@ -9,7 +9,15 @@
   }
   /* If the 3D scene never starts, the wordmark must not stay on top of the page. */
   var cap = (window.TC_MOBILE || (window.innerWidth || 1200) < 768) ? 6000 : 9000;
-  setTimeout(function () { if (document.querySelector('.loader')) uncover(!window.__tcTL); }, cap);
+  /* The loader never stays longer than this once the scene's script is running (the page then shows with the still
+     picture until the scene is ready). On a slow connection the script may still be downloading: the loader waits
+     for it, and only after a further 20 seconds is the scene given up. */
+  (function check(n) {
+    setTimeout(function () {
+      if (!document.querySelector('.loader')) return;
+      if (window.__tcTL) uncover(false); else if (n >= 20) uncover(true); else check(n + 1);
+    }, n ? 1000 : cap);
+  })(0);
   window.addEventListener('error', function (ev) {
     var t = ev && ev.target;
     var src = t && t.src || '';

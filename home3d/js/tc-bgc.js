@@ -63,6 +63,8 @@
     var blobAt = 0, blobKey = '', drawnAt = 0, drawnPose = [1e9, 0, 0], drawnKey = '';
     var ph = { b1: 0, b2: 0, b3: 0, b4: 0, warm: 0, bloom: 1300, glint: 0 }; // where each motion was when this took over (ms)
 
+    // start pose, held until the loader has lifted (see boot.js): every drift at its beginning
+    W.__tcBgcSync = function () { ph.b1 = ph.b2 = ph.b3 = ph.b4 = 0; ph.warm = 0; ph.bloom = 1300; ph.glint = 0; t0 = performance.now(); };
     function animTime(el) {
       try { var a = el.getAnimations && el.getAnimations()[0]; if (a && a.currentTime != null) return +a.currentTime; } catch (e) {}
       return null;
