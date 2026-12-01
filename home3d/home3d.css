@@ -1182,3 +1182,14 @@ html.tc3d .tc3d-root .blk.about .tc-ach-i{padding:14px 16px 16px;background:#fff
 html.tc3d .tc3d-root .blk.about .tc-ach-i b{display:block;margin-bottom:6px;font:800 19px/1.15 'Manrope',system-ui,sans-serif;letter-spacing:-.02em;color:var(--navy)}
 html.tc3d .tc3d-root .blk.about .tc-ach-i span{display:block;font:500 13.5px/1.45 'Manrope',system-ui,sans-serif;color:var(--slate)}
 @media (max-width:760px){html.tc3d .tc3d-root .blk.about .tc-ach{gap:10px;margin-top:16px}html.tc3d .tc3d-root .blk.about .tc-ach-i{padding:12px 12px 13px}html.tc3d .tc3d-root .blk.about .tc-ach-i b{font-size:16px;margin-bottom:4px}html.tc3d .tc3d-root .blk.about .tc-ach-i span{font-size:12.5px}}
+
+/* ---------- hero background on one layer (js/tc-bgc.js draws the colour fields and the floor drawing into one canvas) ---------- */
+html.tc3d .tc3d-root .tc-bgc{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+html.tc3d.tc-bgc .tc3d-root .tc-blob{visibility:hidden;animation:none;will-change:auto;transform:none}
+html.tc3d.tc-bgc .tc3d-root .tc-fxw{visibility:hidden;will-change:auto}
+html.tc3d.tc-bgc .tc3d-root .tc-fxw *{animation:none}
+/* the warm edge glow: the same gradient in a box only as large as the glow, not the whole screen */
+html.tc3d .tc3d-root .tc-bg::after{inset:auto;left:90%;top:30%;width:10%;height:66%;background:radial-gradient(80% 45.4545% at 100% 50%,rgba(232,164,104,.3),transparent 75%)}
+/* film grain: the pattern repeats every 160px, so a layer a little larger than the screen shows the same grain as one four times its area */
+@keyframes tcgr2{0%{transform:translate(0,0)}20%{transform:translate(-86px,36px)}40%{transform:translate(58px,-54px)}60%{transform:translate(-58px,-18px)}80%{transform:translate(86px,54px)}100%{transform:translate(0,0)}}
+html.tc3d .tc3d-root .grain{inset:-96px;animation-name:tcgr2}
