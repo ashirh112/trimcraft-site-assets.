@@ -1125,3 +1125,8 @@ html.tc3d .tc3d-root .blk.about .tc-ach-i span{display:block;font:500 13.5px/1.4
 /* ---------- poster first: the still of the opening scene sits behind the loader's label and counter ---------- */
 html.tc3d .tc3d-root .tc-poster-live{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh;display:block;z-index:1;pointer-events:none;opacity:1;transition:opacity .5s ease}
 html.tc3d .tc3d-root .tc-poster-live img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+
+/* phone hero: smaller buttons (still a 44px tap height) */
+html.tc3d .tc3d-root .blk.wide .actions{gap:6px}
+html.tc3d .tc3d-root .blk.wide .actions .cta{height:44px;padding:0 16px;font-size:13px;gap:8px}
+html.tc3d .tc3d-root .blk.wide .actions .txtlink{height:44px;font-size:13px}
