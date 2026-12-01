@@ -38,7 +38,7 @@
       'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js'];
 
   // every script starts downloading now, side by side; they still run one after another, in order, from the cache
-  // (with the poster on the page they start once the page itself has loaded, so the poster is never kept waiting)
+  // (with the poster on the page they start once the poster has arrived, so the poster is never kept waiting)
   var preAll = function () {
     SCRIPTS.forEach(function (f) {
       var l = D.createElement('link');
@@ -46,7 +46,12 @@
       D.head.appendChild(l);
     });
   };
-  if (D.querySelector('picture.tc-poster') && D.readyState !== 'complete') W.addEventListener('load', preAll); else preAll();
+  (function () {
+    var pi = D.querySelector('picture.tc-poster img'), did = false;
+    var go = function () { if (!did) { did = true; preAll(); } };
+    if (!pi || pi.complete || D.readyState === 'complete') return go();
+    pi.addEventListener('load', go); pi.addEventListener('error', go); W.addEventListener('load', go);
+  })();
 
   /* Touch screens: the address bar slides in and out while you scroll, which changes the window height and
      fires resize. The scene would rebuild its canvas and re-measure every part each time, so scrolling hitches.
