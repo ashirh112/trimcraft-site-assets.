@@ -11,6 +11,8 @@
   // make every photo a first-time download from the file host
   var CODE = (cur && cur.getAttribute('data-code')) || B;
   function src(f) { return CODE + f; } // scripts, styles and the stage come with the code; photos stay on B
+  // the stage and its stylesheet can stay on the commit the page head preloads (data-stage) while scripts move on
+  var STG = (cur && cur.getAttribute('data-stage')) || CODE;
   var D = document, H = D.documentElement, W = window;
   function lift() {
     if (!H.classList.contains('tc3d-hold')) return;
@@ -110,6 +112,7 @@
       if (!gate.length) { pumping = false; return; }
       var now = performance.now();
       if (now - lastInput < 300 && now - lastRun < 1200) { setTimeout(pump, 120); return; }
+      if (now - lastRun < 450) { setTimeout(pump, 150); return; } // leftovers are spaced out, so they never run back to back
       lastRun = now;
       try { gate.shift()(); } catch (e) {}
       if (W.requestIdleCallback) requestIdleCallback(pump, { timeout: 300 }); else setTimeout(pump, 50);
@@ -133,6 +136,63 @@
       setTimeout(step, 400);
     };
   }
+
+  /* Before the scene is shown (it is still behind the poster and loader): get the slow first-time work out of the way,
+     so the opening plays smoothly from its first frame.
+     1. the photos the later sections need are fetched and prepared now, not during the opening (up to a time limit);
+     2. every picture is handed to the graphics card, a few per frame;
+     3. the scene's shaders are compiled again, now including the materials those photos created;
+     4. the scene has to draw three quick frames in a row before the loader lets go. */
+  W.__tcWarm = function (doneCb) {
+    var t0 = performance.now(), fin = false, d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi;
+    var CAP = phone ? 1500 : 3500;
+    var end = function () { if (!fin) { fin = true; try { doneCb(); } catch (e) {} } };
+    setTimeout(end, CAP + 3500); // never hold the opening longer than this
+    try {
+      var q = W.__tcXq || [], pend = q.length, og = W.__tcGate;
+      W.__tcXq = [];
+      W.__tcGate = function (fn) {
+        if (W.__tcRevealAt) return og ? og(fn) : fn();
+        try { fn(); } finally { pend--; }
+      };
+      q.forEach(function (f) { try { f(); } catch (e) { pend--; } });
+      var stage = 0, texs = null, ti = 0, tStage = 0, last = 0, good = 0;
+      var KEYS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'];
+      var tick = function (now) {
+        if (fin) return;
+        try {
+          if (stage === 0) {
+            if (pend <= 0 || now - t0 > CAP) { stage = 1; tStage = now; }
+          } else if (stage === 1) {
+            if (!texs) {
+              texs = []; var seen = {};
+              if (sc && pr && pr.initTexture) sc.traverse(function (o) {
+                var ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+                ms.forEach(function (m) { KEYS.forEach(function (k) {
+                  var t = m[k], im = t && t.image;
+                  if (t && im && !seen[t.uuid] && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) { seen[t.uuid] = 1; texs.push(t); }
+                }); });
+              });
+            }
+            var s0 = performance.now();
+            while (ti < texs.length && performance.now() - s0 < 10) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
+            if (ti >= texs.length || now - tStage > 1500) {
+              stage = 2; tStage = now;
+              var nx = function () { stage = 3; tStage = performance.now(); good = 0; last = 0; };
+              try { pr.compileAsync(sc, cam).then(nx, nx); } catch (e) { nx(); }
+              setTimeout(nx, 1500);
+            }
+          } else if (stage === 3) {
+            if (last) good = now - last < 34 ? good + 1 : 0;
+            last = now;
+            if (good >= 3 || now - tStage > 900) return end();
+          }
+        } catch (e) { return end(); }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    } catch (e) { end(); }
+  };
 
   var root, done = false, timers = [];
   function abort() {
@@ -278,12 +338,12 @@
   H.setAttribute('data-assets', B + 'assets/');
   var link = D.createElement('link');
   link.rel = 'stylesheet';
-  link.href = CODE + 'home3d' + SFX + '.css';
+  link.href = STG + 'home3d' + SFX + '.css';
   var cssReady = new Promise(function (res, rej) { link.onload = res; link.onerror = rej; });
   D.head.appendChild(link);
 
   Promise.all([
-    fetch(CODE + 'stage' + SFX + '.html').then(function (r) { if (!r.ok) throw 0; return r.text(); }),
+    fetch(STG + 'stage' + SFX + '.html').then(function (r) { if (!r.ok) throw 0; return r.text(); }),
     cssReady
   ]).then(function (r) {
     root = D.createElement('div');
