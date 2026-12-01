@@ -153,30 +153,34 @@
   /* The scene's very first drawing hands every shape to the graphics card. Done in one go that froze the page for
      about a quarter of a second, so it is done a few shapes at a time, behind the poster. */
   W.__tcPre = function (doneCb) {
-    var d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi, ms = [], i = 0, fin = false;
+    var d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi, ms = [], i = 0, fin = false, sm = pr && pr.shadowMap, au;
     var end = function () {
       if (fin) return; fin = true;
       ms.forEach(function (o) { o.visible = true; });
+      try { pr.setScissorTest(false); if (sm) sm.autoUpdate = au; } catch (e) {}
       try { doneCb(); } catch (e) {}
     };
     try {
       if (!pr || !sc || !cam) return end();
       sc.traverseVisible(function (o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) ms.push(o); });
       ms.forEach(function (o) { o.visible = false; });
-      setTimeout(end, 4000);
+      // nothing needs to be seen yet: draw into a 4 pixel corner and leave the shadows for the first real frame
+      pr.setScissor(0, 0, 4, 4); pr.setScissorTest(true);
+      if (sm) { au = sm.autoUpdate; sm.autoUpdate = false; sm.needsUpdate = false; }
+      setTimeout(end, 2500);
       var step = function () {
         if (fin) return;
         try {
           var s0 = performance.now(), b;
           do {
-            b = ms.slice(i, i + 3); i += 3;
+            b = ms.slice(i, i + 4); i += 4;
             b.forEach(function (o) { o.visible = true; });
             pr.render(sc, cam);
             b.forEach(function (o) { o.visible = false; });
-          } while (i < ms.length && performance.now() - s0 < 8);
+          } while (i < ms.length && performance.now() - s0 < 7);
         } catch (e) { return end(); }
         if (i >= ms.length) return end();
-        setTimeout(step, 0);
+        requestAnimationFrame(step);
       };
       step();
     } catch (e) { end(); }
