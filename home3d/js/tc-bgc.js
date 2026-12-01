@@ -57,6 +57,7 @@
     var warmXml = warmEl.innerHTML, bloomXml = bloomEl.innerHTML;
 
     var Wd = 0, Ht = 0, dpr = 1, vm = 1, parts = null, building = false, live = false, t0 = performance.now();
+    var blobAt = 0, blobKey = '', drawnAt = 0, drawnPose = [1e9, 0, 0], drawnKey = '';
     var ph = { b1: 0, b2: 0, b3: 0, b4: 0, warm: 0, bloom: 1300, glint: 0 }; // where each motion was when this took over (ms)
 
     function animTime(el) {
@@ -70,6 +71,7 @@
       if (cv.width !== pw || cv.height !== phh) { cv.width = pw; cv.height = phh; }
       var bw = Math.max(2, Math.round(Wd)), bh = Math.max(2, Math.round(Ht));
       if (off.width !== bw || off.height !== bh) { off.width = bw; off.height = bh; }
+      blobAt = 0;
       info = blobs.map(function (b) {
         var m = getComputedStyle(b).backgroundImage.match(/rgba?\(([^)]+)\)/), p = m ? m[1].split(',').map(Number) : [0, 0, 0, 0];
         var k = (b.className.match(/\bb[1-4m]\b/) || [''])[0];
@@ -143,9 +145,12 @@
     }
     function draw(now) {
       var el = now - t0, i, o, d, e, f, it, gx, gy, gr, gs, grad, s;
-      // colour fields, at one canvas pixel per CSS pixel (they are soft, wide gradients), then scaled up
-      ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, off.width, off.height);
-      for (i = 0; i < info.length; i++) {
+      // colour fields, at one canvas pixel per CSS pixel (they are soft, wide gradients), then scaled up.
+      // They drift a few pixels a second, so they are repainted ten times a second (at once when the cursor light moves).
+      var mk = bg.style.getPropertyValue('--bx') + '|' + bg.style.getPropertyValue('--by');
+      var fresh = now - blobAt >= 100 || mk !== blobKey || !blobAt;
+      if (fresh) { blobAt = now; blobKey = mk; ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, off.width, off.height); }
+      for (i = 0; fresh && i < info.length; i++) {
         o = info[i]; d = DRIFT[o.k]; gx = 0; gy = 0; gr = 0; gs = 1;
         if (d) {
           if (!still) {
@@ -199,7 +204,12 @@
         if (!hidden) {
           var p = pose();
           if (!covers(p)) build();
-          if (live) draw(now);
+          if (live && !W.__tcBgcOff) {
+            var key = bg.style.getPropertyValue('--bx') + '|' + bg.style.getPropertyValue('--by') + '|' + bg.style.getPropertyValue('--react') + '|' + cv.width + 'x' + cv.height + (parts ? parts.k : 0);
+            if (now - drawnAt >= 30 || key !== drawnKey || Math.abs(p[0] - drawnPose[0]) > .12 || Math.abs(p[1] - drawnPose[1]) > .12 || Math.abs(p[2] - drawnPose[2]) > .00008) {
+              drawnAt = now; drawnPose = p; drawnKey = key; draw(now);
+            }
+          }
           var dbg = W.__tcDbg, sf = dbg && dbg.pr && dbg.pr.info ? dbg.pr.info.render.frame : -1;
           if (live && sf >= 0 && sf === lastScene && now - flipAt > 1000 && !W.__tcHold && !W.__tcSkip) {
             flipAt = now; again = false; setTimeout(function () { requestAnimationFrame(frame); }, 0);
