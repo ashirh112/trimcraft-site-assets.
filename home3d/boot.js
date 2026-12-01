@@ -35,7 +35,7 @@
     ? ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js', 'js/tc-work.js',
       'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js']
     : ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js',
-      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js'];
+      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js'];
 
   // every script starts downloading now, side by side; they still run one after another, in order, from the cache
   SCRIPTS.forEach(function (f) {
