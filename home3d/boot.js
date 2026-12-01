@@ -284,6 +284,26 @@
     root.innerHTML = r[0].split('{{B}}').join(B).split('{{Y}}').join(Y).split('{{N}}').join(String(N));
     D.body.insertBefore(root, D.body.firstChild);
     H.classList.add('tc3d');
-    start();
+    /* Poster first: the page shows a still picture of the opening scene straight away (the <picture class="tc-poster">
+       in the page). The same picture goes behind the scene's own loader, so the hand-over cannot be seen, and the
+       scene's scripts run on the first movement, touch or key, or 3 seconds after the page has loaded. Coming back
+       with the Back button, or a page without the poster, starts at once as before. */
+    var tp = D.querySelector('picture.tc-poster'), ld = root.querySelector('.loader');
+    if (!tp || !ld || W.TC_NOW || /[?&]now=1/.test(location.search) || backTarget()) return start();
+    try {
+      var inner = tp.cloneNode(true);
+      inner.className = 'tc-poster-in';
+      ld.insertBefore(inner, ld.firstChild);
+      ld.classList.add('has-poster');
+    } catch (e) {}
+    var kicked = false, EV = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
+    var kick = function () {
+      if (kicked) return; kicked = true;
+      EV.forEach(function (t) { W.removeEventListener(t, kick, true); });
+      start();
+    };
+    EV.forEach(function (t) { W.addEventListener(t, kick, { capture: true, passive: true }); });
+    var later = function () { setTimeout(kick, 3000); };
+    if (D.readyState === 'complete') later(); else W.addEventListener('load', later);
   }).catch(abort);
 })();

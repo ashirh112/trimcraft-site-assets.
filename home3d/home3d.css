@@ -1193,3 +1193,9 @@ html.tc3d .tc3d-root .tc-bg::after{inset:auto;left:90%;top:30%;width:10%;height:
 /* film grain: the pattern repeats every 160px, so a layer a little larger than the screen shows the same grain as one four times its area */
 @keyframes tcgr2{0%{transform:translate(0,0)}20%{transform:translate(-86px,36px)}40%{transform:translate(58px,-54px)}60%{transform:translate(-58px,-18px)}80%{transform:translate(86px,54px)}100%{transform:translate(0,0)}}
 html.tc3d .tc3d-root .grain{inset:-96px;animation-name:tcgr2}
+
+/* ---------- poster first: the still of the opening scene sits behind the loader's label and counter ---------- */
+html.tc3d .tc3d-root .loader>.tc-poster-in{position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+html.tc3d .tc3d-root .loader>.tc-poster-in img{display:block;width:100%;height:100%;object-fit:cover;object-position:67% 50%}
+html.tc3d .tc3d-root .loader.has-poster .em,html.tc3d .tc3d-root .loader.has-poster .sheen{display:none}
+html.tc3d .tc3d-root .loader.has-poster .meta{z-index:1}
