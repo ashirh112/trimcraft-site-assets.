@@ -285,14 +285,15 @@
       if (!pr || !sc || !cam) return end();
       setTimeout(end, 6000); // never hold the opening for this
       sc.traverseVisible(function (o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) ms.push(o); });
-      // 1. pictures
+      // 1. pictures (for at most 1.5 s; anything left is handed over in the next step, one per frame)
+      var tPre = performance.now();
       var KEYS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'], seen = {}, texJobs = [];
       sc.traverse(function (o) {
         var mm = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
         mm.forEach(function (m) { KEYS.forEach(function (k) {
           var t = m[k], im = t && t.image;
           if (t && im && !seen[t.uuid] && t.version > 0 && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) {
-            seen[t.uuid] = 1; texJobs.push(function () { pr.initTexture(t); });
+            seen[t.uuid] = 1; texJobs.push(function () { if (performance.now() - tPre < 1500) pr.initTexture(t); });
           }
         }); });
       });
