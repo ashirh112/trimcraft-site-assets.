@@ -1,4 +1,6 @@
 /* Buttons, WhatsApp styling, hero sky and the edge scrollbar. */
+/* scroll work runs at most once per frame, however many scroll events the browser sends in that frame */
+function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; requestAnimationFrame(function () { q = 0; fn(); }); }; }
 (function () {
   var WA = '<svg class="wa-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.83 9.83 0 0 0 12.04 2Zm5.8 14.13c-.24.68-1.42 1.31-1.96 1.36-.5.05-.97.23-3.26-.68-2.76-1.09-4.5-3.91-4.64-4.09-.13-.18-1.1-1.47-1.1-2.8 0-1.33.7-1.99.95-2.26.24-.27.53-.34.71-.34l.51.01c.16.01.38-.06.6.46.24.55.8 1.89.87 2.03.07.14.11.3.02.48-.09.18-.14.3-.27.46l-.41.48c-.14.14-.28.29-.12.56.16.27.71 1.17 1.52 1.89 1.04.93 1.92 1.22 2.19 1.35.27.14.43.11.59-.07.16-.18.68-.8.86-1.07.18-.27.36-.23.61-.14.25.09 1.58.75 1.85.88.27.14.45.2.52.32.07.11.07.66-.17 1.33Z"/></svg>';
   var ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
@@ -43,7 +45,7 @@
       }
       if (cls !== cur) { if (cur) hd.classList.remove(cur); if (cls) hd.classList.add(cls); cur = cls; }
     }
-    addEventListener('scroll', function () { requestAnimationFrame(chk); }, { passive: true }); chk();
+    addEventListener('scroll', __tcOnce(chk), { passive: true }); chk();
     setInterval(chk, 250);
     var lastY = scrollY;
     addEventListener('scroll', function () {
@@ -172,7 +174,7 @@
     var on = max > 0 && scrollY / max > .55;
     if (on !== upOn) { upOn = on; up.classList.toggle('on', on); }
   }
-  addEventListener('scroll', function () { requestAnimationFrame(upCheck); }, { passive: true });
+  addEventListener('scroll', __tcOnce(upCheck), { passive: true });
   upCheck();
   // footer: a clear way back up at the very end
   (function () {
@@ -230,7 +232,7 @@
       if (k !== cur) { if (cur >= 0) { btns[cur].classList.remove('on'); btns[cur].removeAttribute('aria-current'); } btns[k].classList.add('on'); btns[k].setAttribute('aria-current', 'true'); cur = k; }
       var t = paperAt() ? 'paper' : 'dark'; if (t !== tone) { if (tone) rail.classList.remove(tone); rail.classList.add(t); tone = t; }
     }
-    addEventListener('scroll', function () { requestAnimationFrame(upd); }, { passive: true });
+    addEventListener('scroll', __tcOnce(upd), { passive: true });
     setInterval(upd, 400); upd();
 
     // sheet
@@ -306,7 +308,7 @@
     if (sky) { var p = m.max > 0 ? scrollY / m.max : 0; sky.style.setProperty('--hz', Math.max(0, 1 - p / 0.09).toFixed(3)); }
   }
   function show() { sb.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(function () { if (!drag && !sb.matches(':hover')) sb.classList.remove('on'); }, 1100); }
-  addEventListener('scroll', function () { requestAnimationFrame(paint); }, { passive: true });
+  addEventListener('scroll', __tcOnce(paint), { passive: true });
   addEventListener('resize', paint);
   if (fine) addEventListener('mousemove', function (e) { if (e.clientX > innerWidth - 40) { paint(); show(); } }, { passive: true });
   sb.addEventListener('mouseleave', show);
@@ -329,7 +331,7 @@
     var on = q.getBoundingClientRect().top <= 60 && f.getBoundingClientRect().bottom >= 60;
     if (h.classList.contains('glass') !== on) h.classList.toggle('glass', on);
   }
-  addEventListener('scroll', function () { requestAnimationFrame(tick); }, { passive: true });
+  addEventListener('scroll', __tcOnce(tick), { passive: true });
   addEventListener('resize', tick);
   tick();
 })();

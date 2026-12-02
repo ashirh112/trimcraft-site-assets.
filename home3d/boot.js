@@ -21,10 +21,25 @@
   }
   if (!B || W.__tc3d) return;
   W.__tc3d = 1;
+  var GPU = '';
   try {
-    var t = D.createElement('canvas');
-    if (!(t.getContext('webgl2') || t.getContext('webgl'))) return lift();
+    var t = D.createElement('canvas'), g0 = t.getContext('webgl2') || t.getContext('webgl');
+    if (!g0) return lift();
+    // which graphics chip this is: phones are sized by what their chip can do, not only by their screen
+    try { var ri = g0.getExtension('WEBGL_debug_renderer_info'); GPU = String(g0.getParameter(ri ? ri.UNMASKED_RENDERER_WEBGL : g0.RENDERER) || ''); } catch (e) {}
+    try { var lc = g0.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch (e) {}
   } catch (e) { return lift(); }
+  /* 0 = entry and older mid-range phone chips (Mali-G52/G57/G68, Adreno 5xx/60x-63x, PowerVR), or little memory;
+     1 = current mid-range (Mali-G7x/G610/G615, Adreno 64x-69x); 2 = flagship phones, tablets with a strong chip, computers. */
+  var TIER = (function () {
+    var g = GPU.toLowerCase(), mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+    if (/mali-(t|g[1-6]\d\b|g5|g6[0-9]\b)|adreno[^\d]*([1-5]\d\d|6[0-3]\d)\b|powervr|sgx/.test(g)) return 0;
+    if (/mali-g(7\d|61\d)\b|adreno[^\d]*6[4-9]\d\b/.test(g)) return mem <= 4 ? 0 : 1;
+    if (mem <= 3 || cores <= 4 && /android/i.test(navigator.userAgent)) return 0;
+    return 2;
+  })();
+  W.__tcGpu = GPU; W.__tcTier = TIER;
+  H.classList.add('tc-tier' + TIER);
 
   var yEl = D.querySelector('.founding-year');
   var Y = ((yEl && yEl.textContent.match(/\d{4}/)) || ['1990'])[0];
@@ -35,7 +50,7 @@
   var SFX = phone ? '-m' : '';
   var SCRIPTS = phone
     ? ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js', 'js/tc-work.js',
-      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js']
+      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'js/tc-adapt.js']
     : ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js',
       'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js'];
 
@@ -78,14 +93,17 @@
   W.TC3D_BASE = B; W.TC3D_YEAR = Y;
   // the same settings the original pages set in their head
   if (phone) {
-    W.TC_MOBILE = true; W.TCAA = true; W.TC_DPR_CAP = 1.5; W.TC_TEX_SCALE = 0.5; W.TC_SMALL_TEX = true;
+    W.TC_MOBILE = true; W.TCAA = true; W.TC_DPR_CAP = TIER ? 1.5 : 1.25; W.TC_TEX_SCALE = 0.5; W.TC_SMALL_TEX = true;
+    // pictures are drawn straight at the size the phone keeps on the graphics card (they were drawn up to three times
+    // larger and then shrunk, which cost most of the load time on Android); the same pixels end up on screen
+    W.__tcTexMax = 1024;
     W.TC_IDLE = true; W.TC_NATIVE_SCROLL = true; W.TCQ = true; W.__tcInkDur = 700; W.TC_REVEAL_MS = 900;
     H.dataset.phone = '1';
   } else {
     if (w < 1200) {
       W.TCAA = false; W.TC_DPR_CAP = 1.35; W.TC_TEX_SCALE = 0.85; W.TC_SMALL_TEX = true; W.TC_IDLE = true;
       if (coarse || w < 1024) W.TC_NATIVE_SCROLL = true;
-    } else { W.TC_DPR_CAP = 2; W.TC_IDLE = true; }
+    } else { W.TC_DPR_CAP = 2; W.TC_IDLE = true; W.__tcTexMax = 2048; } // the size these screens keep on the graphics card anyway
     W.TCQ = true; // the short opening (the same one phones and returning visitors get), so the story starts sooner
   }
 
@@ -138,13 +156,24 @@
      itself holds its clock and ignores the pointer): the background colour fields and the floor glow. The poster is a
      picture of exactly this pose, so poster, loader and live scene show the same image and the hand-over cannot be seen. */
   (function holdPose() {
-    if (W.__tcRevealAt) { W.__tcSkip = false; return; }
+    if (W.__tcRevealAt) {
+      W.__tcSkip = false;
+      (holdPose.held || []).forEach(function (a) { try { a.currentTime = 0; a.play(); } catch (e) {} });
+      return;
+    }
     try {
       var bg = D.querySelector('.tc3d-root .tc-bg');
       if (bg) {
         if (W.__tcBgcSync) W.__tcBgcSync();
         if (bg.style.getPropertyValue('--bx')) { bg.style.removeProperty('--bx'); bg.style.removeProperty('--by'); }
-        if (bg.getAnimations) bg.getAnimations({ subtree: true }).forEach(function (a) { try { a.currentTime = 0; } catch (e) {} });
+        var nowT = performance.now();
+        if (bg.getAnimations && (!holdPose.t || nowT - holdPose.t > 400)) {
+          holdPose.t = nowT;
+          bg.getAnimations({ subtree: true }).forEach(function (a) {
+            if (a.__tcHeld) return;
+            try { a.currentTime = 0; a.pause(); a.__tcHeld = 1; (holdPose.held = holdPose.held || []).push(a); } catch (e) {}
+          });
+        }
       }
     } catch (e) {}
     requestAnimationFrame(holdPose);
@@ -220,6 +249,9 @@
         if (!gbusy) { gbusy = true; setTimeout(gpump, 0); }
       };
       q.forEach(function (f) { try { f(); } catch (e) { pend--; } });
+      // while the photos are prepared and handed to the graphics card the hidden scene is not drawn at all (it is
+      // covered by the loader); it draws again for the last step, which checks that it runs smoothly
+      W.__tcSkip = true;
       var stage = 0, texs = null, ti = 0, tStage = 0, last = 0, good = 0;
       var KEYS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'];
       var tick = function (now) {
@@ -242,7 +274,7 @@
             while (ti < texs.length && performance.now() - s0 < 5) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
             if (ti >= texs.length || now - tStage > 1500) {
               stage = 2; tStage = now;
-              var nx = function () { stage = 3; tStage = performance.now(); good = 0; last = 0; };
+              var nx = function () { if (stage === 3) return; stage = 3; W.__tcSkip = false; tStage = performance.now(); good = 0; last = 0; };
               try { pr.compileAsync(sc, cam).then(nx, nx); } catch (e) { nx(); }
               setTimeout(nx, 1500);
             }
