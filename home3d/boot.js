@@ -100,6 +100,24 @@
     return function (f) { q.push(f); ch.port2.postMessage(0); };
   })();
   W.__tcPost = post;
+  /* A photo handed to the graphics card as an <img> is decoded on the main thread inside that call (hundreds of ms on a
+     slow phone). createImageBitmap decodes it on another thread first; the upload then only copies pixels. Orientation,
+     alpha and colour handling are set to exactly what the scene's own upload uses, so the pixels are identical. */
+  W.__tcBmp = function (t) {
+    try {
+      var img = t && t.image, d = W.__tcDbg || {}, pr = d.pr;
+      if (!img || !W.createImageBitmap || !(img instanceof HTMLImageElement) || !img.complete || !img.naturalWidth || t.isVideoTexture) return Promise.resolve();
+      if (t.__bmp) return t.__bmp;
+      if (['', 'srgb', 'srgb-linear'].indexOf(t.colorSpace || '') < 0) return Promise.resolve();
+      var up = function () { var p = pr && pr.properties && pr.properties.get(t); return !!(p && p.__webglTexture); };
+      if (up()) return Promise.resolve();
+      return (t.__bmp = createImageBitmap(img, { imageOrientation: t.flipY ? 'flipY' : 'from-image', premultiplyAlpha: t.premultiplyAlpha ? 'premultiply' : 'none', colorSpaceConversion: 'none' }).then(function (bm) {
+        t.__bmpDone = true;
+        if (t.image !== img || up()) { try { bm.close(); } catch (e) {} return; }
+        t.image = bm; t.flipY = false; t.needsUpdate = true;
+      }, function () { t.__bmpDone = true; }));
+    } catch (e) { return Promise.resolve(); }
+  };
   // a slice takes another job only if the last job, repeated, would still end inside 8 ms
   var BUDGET = function () { return W.__tcSlice || 8; };
   W.__tcSlices = function (jobs, done) {
@@ -283,17 +301,29 @@
     };
     try {
       if (!pr || !sc || !cam) return end();
+      // the photos the later sections need start downloading now, while the pre-warm runs; they are only prepared
+      // (one per task) once the next step starts, exactly as before
+      try {
+        var xq = W.__tcXq || [];
+        W.__tcXq = []; W.__tcEarlyN = xq.length; W.__tcEarlyQ = []; W.__tcGate0 = W.__tcGate;
+        W.__tcGate = function (fn) {
+          if (W.__tcRevealAt || !W.__tcEarlyQ) return W.__tcGate0 ? W.__tcGate0(fn) : fn();
+          W.__tcEarlyQ.push(fn);
+        };
+        xq.forEach(function (f) { try { f(); } catch (e) { W.__tcEarlyN--; } });
+        setTimeout(function () { var e = W.__tcEarlyQ; if (!e) return; W.__tcEarlyQ = null; e.forEach(function (fn) { try { W.__tcGate0 ? W.__tcGate0(fn) : fn(); } catch (x) {} }); }, 15000); // never strand a photo
+      } catch (e) {}
       setTimeout(end, 6000); // never hold the opening for this
       sc.traverseVisible(function (o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) ms.push(o); });
       // 1. pictures (for at most 1.5 s; anything left is handed over in the next step, one per frame)
-      var tPre = performance.now();
+      var tPre = performance.now(), texList = [];
       var KEYS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'], seen = {}, texJobs = [];
       sc.traverse(function (o) {
         var mm = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
         mm.forEach(function (m) { KEYS.forEach(function (k) {
           var t = m[k], im = t && t.image;
           if (t && im && !seen[t.uuid] && t.version > 0 && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) {
-            seen[t.uuid] = 1; texJobs.push(function () { if (performance.now() - tPre < 1500) pr.initTexture(t); });
+            seen[t.uuid] = 1; texList.push(t); texJobs.push(function () { if (performance.now() - tPre < 1500) pr.initTexture(t); });
           }
         }); });
       });
@@ -358,7 +388,8 @@
         (pr.info.programs || []).forEach(function (p) { if (!p.__tcAsked && p.isReady()) pj.push(function () { p.__tcAsked = 1; p.getUniforms(); p.getAttributes(); }); });
         return pj;
       };
-      W.__tcSlices(texJobs.concat(shJobs), function () {
+      var bmps = texList.map(function (t) { return W.__tcBmp(t); });
+      Promise.race([Promise.all(bmps), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () { tPre = performance.now(); W.__tcSlices(texJobs.concat(shJobs), function () {
         ready(shMats, function () {
           W.__tcSlices(asked().concat(geoJobs), function () {
             // 5. one full drawing into the corner, shadows included
@@ -370,7 +401,7 @@
             }].concat(asked()), end);
           });
         });
-      });
+      }); });
     } catch (e) { end(); }
   };
 
@@ -392,14 +423,15 @@
     };
     setTimeout(end, CAP + 3500); // never hold the opening longer than this
     try {
-      var q = W.__tcXq || [], pend = q.length, og = W.__tcGate;
+      var q = W.__tcXq || [], pend = q.length + (W.__tcEarlyN || 0), og = ('__tcGate0' in W) ? W.__tcGate0 : W.__tcGate;
       W.__tcXq = [];
       // each photo is prepared in its own short task, never several in one frame
       var gq = [], gbusy = false;
       var gpump = function () {
         if (W.__tcRevealAt) { while (gq.length) { og ? og(gq.shift()) : gq.shift()(); } gbusy = false; return; }
         var s0 = performance.now();
-        while (gq.length && performance.now() - s0 < 5) { try { gq.shift()(); } catch (e) {} pend--; }
+        // one photo per task: each photo's follow-up (painting its card) runs right after it, in the same task
+        if (gq.length) { try { gq.shift()(); } catch (e) {} pend--; }
         if (gq.length) setTimeout(gpump, 0); else gbusy = false;
       };
       W.__tcGate = function (fn) {
@@ -407,6 +439,7 @@
         gq.push(fn);
         if (!gbusy) { gbusy = true; setTimeout(gpump, 0); }
       };
+      var eq = W.__tcEarlyQ || []; W.__tcEarlyQ = null; eq.forEach(function (fn) { W.__tcGate(fn); });
       q.forEach(function (f) { try { f(); } catch (e) { pend--; } });
       // while the photos are prepared and handed to the graphics card the hidden scene is not drawn at all (it is
       // covered by the loader); it draws again for the last step, which checks that it runs smoothly
@@ -425,12 +458,13 @@
                 var ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
                 ms.forEach(function (m) { KEYS.forEach(function (k) {
                   var t = m[k], im = t && t.image;
-                  if (t && im && !seen[t.uuid] && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) { seen[t.uuid] = 1; texs.push(t); }
+                  if (t && im && !seen[t.uuid] && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) { seen[t.uuid] = 1; texs.push(t); W.__tcBmp(t); }
                 }); });
               });
             }
             var s0 = performance.now();
-            if (ti < texs.length && performance.now() - s0 < 5) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
+            // a photo still being decoded on its own thread is waited for (the 1.5 s limit below still applies)
+            if (ti < texs.length && !(texs[ti].__bmp && !texs[ti].__bmpDone) && performance.now() - s0 < 5) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
             if (ti >= texs.length || now - tStage > 1500) {
               stage = 2; tStage = now;
               var nx = function () { if (stage === 3) return; stage = 3; W.__tcSkip = false; tStage = performance.now(); good = 0; last = 0; };
