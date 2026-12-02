@@ -173,7 +173,7 @@
     var hr = h.getBoundingClientRect();
     var W = Math.max(1, hr.width);
     var info = spans.map(function (s) { var r = s.getBoundingClientRect(); return { el: s, x0: r.left - hr.left, w: Math.max(1, r.width) }; });
-    return { W: W, info: info, w0: innerWidth };
+    return { W: W, info: info, w0: window.__tcVW || innerWidth };
   }
   function tone(h) {
     var sec = h.closest('[data-in]'), a = sec ? +sec.dataset.in : 0;
@@ -183,7 +183,7 @@
   }
   function paint(h, f) {
     var d = h.__tf;
-    if (!d || d.w0 !== innerWidth) d = h.__tf = prep(h);
+    if (!d || d.w0 !== (window.__tcVW || innerWidth)) d = h.__tf = prep(h);
     if (!d) return;
     var front = f * d.W * 1.04;
     for (var i = 0; i < d.info.length; i++) {

@@ -14,6 +14,9 @@
   // the stage and its stylesheet can stay on the commit the page head preloads (data-stage) while scripts move on
   var STG = (cur && cur.getAttribute('data-stage')) || CODE;
   var D = document, H = D.documentElement, W = window;
+  // the window size, refreshed on resize, for code that runs every frame: on phones each innerWidth/innerHeight
+  // read during a scroll frame forces the whole page to be laid out again
+  if (!W.__tcVwh) { W.__tcVwh = function () { W.__tcVW = W.innerWidth; W.__tcVH = W.innerHeight; }; W.__tcVwh(); W.addEventListener('resize', W.__tcVwh, true); }
   function lift() {
     if (!H.classList.contains('tc3d-hold')) return;
     H.classList.add('tc3d-lift');
@@ -96,7 +99,12 @@
   var post = (function () {
     if (typeof MessageChannel === 'undefined') return function (f) { setTimeout(f, 0); };
     var q = [], ch = new MessageChannel();
-    ch.port1.onmessage = function () { var f = q.shift(); if (f) f(); };
+    // tasks over 50 ms are noted in window.__tcPJ ([start ms, length ms, step]) so a slow phone can be read remotely
+    ch.port1.onmessage = function () {
+      var f = q.shift(); if (!f) return;
+      var t = performance.now(); f(); var d = performance.now() - t;
+      if (d > 50) { var J = W.__tcPJ || (W.__tcPJ = []); if (J.length < 60) J.push([Math.round(t), Math.round(d), f.__tcL || (f.name === 'run' ? 'slice ' + (W.__tcJL || '') : f.name || '')]); }
+    };
     return function (f) { q.push(f); ch.port2.postMessage(0); };
   })();
   W.__tcPost = post;
@@ -125,7 +133,7 @@
     (function run() {
       var s0 = performance.now(), t = s0, last = 0;
       while (i < jobs.length && (t === s0 || t - s0 + last < BUDGET())) {
-        try { jobs[i](); } catch (e) {} i++;
+        W.__tcJL = jobs[i].__tcL || ''; try { jobs[i](); } catch (e) {} i++;
         var t1 = performance.now(); last = t1 - t; t = t1;
       }
       if (i < jobs.length) post(run); else if (done) post(done);
@@ -173,7 +181,8 @@
       });
     };
     var jobs = [];
-    for (var i = 0; i < reps.length; i += 6) (function (l) { jobs.push(function () { batch(l); }); })(reps.slice(i, i + 6));
+    var per = phone ? 3 : 6; // phones: three objects' programs per job
+    for (var i = 0; i < reps.length; i += per) (function (l) { var j = function () { batch(l); }; j.__tcL = 'compile'; jobs.push(j); })(reps.slice(i, i + per));
     W.__tcSlices(jobs, function () {
       var t0 = performance.now();
       (function poll() {
@@ -294,10 +303,13 @@
     var skip0 = W.__tcSkip; W.__tcSkip = true;
     var end = function () {
       if (fin) return; fin = true;
-      W.__tcSkip = skip0;
+      // the warm-up that follows keeps the hidden scene undrawn anyway: the frame started just before it (a full drawing
+      // nobody sees, the longest task left before the reveal) is skipped too
+      W.__tcSkip = W.__tcWarm ? true : skip0;
       ms.forEach(function (o) { o.visible = true; });
       try { pr.setRenderTarget(null); pr.setScissorTest(false); if (sm) { sm.autoUpdate = au; sm.needsUpdate = true; } } catch (e) {}
-      try { doneCb(); } catch (e) {}
+      // the next step starts in its own task
+      var nx = function () { try { doneCb(); } catch (e) {} }; nx.__tcL = 'pre-done'; post(nx);
     };
     try {
       if (!pr || !sc || !cam) return end();
@@ -323,7 +335,7 @@
         mm.forEach(function (m) { KEYS.forEach(function (k) {
           var t = m[k], im = t && t.image;
           if (t && im && !seen[t.uuid] && t.version > 0 && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) {
-            seen[t.uuid] = 1; texList.push(t); texJobs.push(function () { if (performance.now() - tPre < 1500) pr.initTexture(t); });
+            seen[t.uuid] = 1; texList.push(t); var tj = function () { if (performance.now() - tPre < 1500) pr.initTexture(t); }; tj.__tcL = 'picture'; texJobs.push(tj);
           }
         }); });
       });
@@ -364,13 +376,15 @@
       }
       // 4. shapes, eight per job, drawn into the corner with shadows off
       var geoJobs = [];
-      for (var gi = 0; gi < ms.length; gi += 8) (function (b) {
-        geoJobs.push(function () {
+      var gper = phone ? 4 : 8; // phones: four shapes per job
+      for (var gi = 0; gi < ms.length; gi += gper) (function (b) {
+        var j = function () {
           b.forEach(function (o) { o.visible = true; });
           pr.render(sc, cam);
           b.forEach(function (o) { o.visible = false; });
-        });
-      })(ms.slice(gi, gi + 8));
+        };
+        j.__tcL = 'shapes'; geoJobs.push(j);
+      })(ms.slice(gi, gi + gper));
       ms.forEach(function (o) { o.visible = false; });
       pr.setScissor(0, 0, 4, 4); pr.setScissorTest(true);
       if (sm) { au = sm.autoUpdate; sm.autoUpdate = false; sm.needsUpdate = false; }
@@ -385,7 +399,7 @@
       var asked = function () {
         // 3. every linked program asked once for its inputs, one per job
         var pj = [];
-        (pr.info.programs || []).forEach(function (p) { if (!p.__tcAsked && p.isReady()) pj.push(function () { p.__tcAsked = 1; p.getUniforms(); p.getAttributes(); }); });
+        (pr.info.programs || []).forEach(function (p) { if (!p.__tcAsked && p.isReady()) { var aj = function () { p.__tcAsked = 1; p.getUniforms(); p.getAttributes(); }; aj.__tcL = 'inputs'; pj.push(aj); } });
         return pj;
       };
       var bmps = texList.map(function (t) { return W.__tcBmp(t); });
@@ -393,12 +407,14 @@
         ready(shMats, function () {
           W.__tcSlices(asked().concat(geoJobs), function () {
             // 5. one full drawing into the corner, shadows included
-            W.__tcSlices([function () {
+            var full = function () {
               ms.forEach(function (o) { o.visible = true; });
               if (sm) sm.needsUpdate = true;
               pr.render(sc, cam);
               ms.forEach(function (o) { o.visible = false; });
-            }].concat(asked()), end);
+            };
+            full.__tcL = 'full-draw';
+            W.__tcSlices([full].concat(asked()), end);
           });
         });
       }); });
@@ -440,7 +456,8 @@
         if (!gbusy) { gbusy = true; setTimeout(gpump, 0); }
       };
       var eq = W.__tcEarlyQ || []; W.__tcEarlyQ = null; eq.forEach(function (fn) { W.__tcGate(fn); });
-      q.forEach(function (f) { try { f(); } catch (e) { pend--; } });
+      // each waiting photo starts in its own task (they all started in one)
+      q.forEach(function (f) { var j = function () { try { f(); } catch (e) { pend--; } }; j.__tcL = 'photo-start'; post(j); });
       // while the photos are prepared and handed to the graphics card the hidden scene is not drawn at all (it is
       // covered by the loader); it draws again for the last step, which checks that it runs smoothly
       W.__tcSkip = true;
@@ -554,7 +571,8 @@
     var last = '', queued = false;
     function run() {
       queued = false;
-      var c = W.__tcHF, inScene = root && W.scrollY < root.offsetHeight - (W.innerHeight || 0) * 0.5;
+      if (root && !root.__tcRO && W.ResizeObserver) { root.__tcRO = new ResizeObserver(function () { root.__tcH = root.offsetHeight; }); root.__tcRO.observe(root); }
+      var c = W.__tcHF, inScene = root && W.scrollY < (root.__tcH || root.offsetHeight) - (W.__tcVH || W.innerHeight || 0) * 0.5;
       var v = c && inScene ? '#' + c.getHexString() : '';
       if (v === last) return;
       last = v;

@@ -48,12 +48,13 @@ function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; re
     addEventListener('scroll', __tcOnce(chk), { passive: true }); chk();
     setInterval(chk, 250);
     var lastY = scrollY;
-    addEventListener('scroll', function () {
+    // once per frame (it read the story's position on every scroll event, each read laying the page out again)
+    addEventListener('scroll', __tcOnce(function () {
       var y = scrollY, past = story.getBoundingClientRect().bottom < 90;
       if (!past || y < lastY - 6 || hd.contains(document.activeElement)) hd.classList.remove('tc-hide');
       else if (y > lastY + 6) hd.classList.add('tc-hide');
       if (Math.abs(y - lastY) > 6) lastY = y;
-    }, { passive: true });
+    }), { passive: true });
   })();
 
   // brand strip: the scrolling copy is decoration, so keyboards and screen readers skip it
@@ -297,19 +298,27 @@ function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; re
   var sb = document.createElement('div'); sb.className = 'tc-sb'; sb.setAttribute('aria-hidden', 'true');
   var th = document.createElement('i'); sb.appendChild(th); (document.querySelector(".tc3d-root")||document.body).appendChild(sb);
   var hideT = 0, drag = null, fine = matchMedia('(pointer:fine)').matches;
+  // the page height is re-read at most twice a second and on resize (each read during a scroll frame lays the page
+  // out again); the thumb moves with a transform, which needs no layout
+  var shC = 0, shT = 0;
   function metrics() {
-    var ih = innerHeight, sh = document.documentElement.scrollHeight, h = Math.max(44, ih * ih / sh);
+    var ih = window.__tcVH || innerHeight, now = Date.now();
+    if (!shC || now - shT > 500) { shC = document.documentElement.scrollHeight; shT = now; }
+    var sh = shC, h = Math.max(44, ih * ih / sh);
     return { ih: ih, sh: sh, h: h, max: sh - ih };
   }
+  var thH = '', thY = '';
   function paint() {
     var m = metrics();
-    th.style.height = m.h + 'px';
-    th.style.top = (m.max > 0 ? scrollY / m.max * (m.ih - m.h) : 0) + 'px';
+    var hS = m.h + 'px', yS = 'translateY(' + (m.max > 0 ? scrollY / m.max * (m.ih - m.h) : 0) + 'px)';
+    if (hS !== thH) { th.style.height = thH = hS; }
+    if (!th.style.top) th.style.top = '0px';
+    if (yS !== thY) { th.style.transform = thY = yS; }
     if (sky) { var p = m.max > 0 ? scrollY / m.max : 0; sky.style.setProperty('--hz', Math.max(0, 1 - p / 0.09).toFixed(3)); }
   }
   function show() { sb.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(function () { if (!drag && !sb.matches(':hover')) sb.classList.remove('on'); }, 1100); }
   addEventListener('scroll', __tcOnce(paint), { passive: true });
-  addEventListener('resize', paint);
+  addEventListener('resize', function () { shC = 0; paint(); });
   if (fine) addEventListener('mousemove', function (e) { if (e.clientX > innerWidth - 40) { paint(); show(); } }, { passive: true });
   sb.addEventListener('mouseleave', show);
   sb.addEventListener('pointerdown', function (e) {

@@ -130,13 +130,14 @@
     var w = st.w, h = st.h, n = st.n;
     var along = mobile ? w : h;               // tag length along the arc
     var across = mobile ? h : w;              // ...and across it
-    var R = mobile ? Math.max(innerWidth * 2.4, 900) : Math.max(innerWidth * 1.05, innerHeight * 1.6);
+    var VW = window.__tcVW || innerWidth, VH = window.__tcVH || innerHeight; // cached on resize: no layout per frame
+    var R = mobile ? Math.max(VW * 2.4, 900) : Math.max(VW * 1.05, VH * 1.6);
     var step = along * SPACING / R;
 
     // canvas covers a band around the arc, not the whole screen
     var cw, ch, cx0, cy0;
-    if (mobile) { cw = innerWidth; ch = h * 2.2; cx0 = -st.rx; cy0 = st.ay - ch / 2; }
-    else { cw = w * 3.4; ch = innerHeight; cx0 = st.ax - w * 2.2; cy0 = -st.ry; }
+    if (mobile) { cw = VW; ch = h * 2.2; cx0 = -st.rx; cy0 = st.ay - ch / 2; }
+    else { cw = w * 3.4; ch = VH; cx0 = st.ax - w * 2.2; cy0 = -st.ry; }
     var dpr = Math.min(devicePixelRatio || 1, 2);
     if (st.cw !== cw || st.ch !== ch) {
       st.cw = cw; st.ch = ch;
