@@ -161,7 +161,7 @@ html.tc3d .tc3d-root .tc-pgx {
 @media (min-width: 768px) and (max-width: 1199px) {
   html.tc3d .tc3d-root .blk.l, html.tc3d .tc3d-root .blk.r, html.tc3d .tc3d-root .blk.b { max-width: min(640px, 54vw); }
   html.tc3d .tc3d-root .blk.wide { max-width: min(680px, 58vw); }
-  html.tc3d .tc3d-root h1.hero { font-size: clamp(44px, 6vw, 72px); }
+  html.tc3d .tc3d-root div:where(.tc-h1).hero { font-size: clamp(44px, 6vw, 72px); }
 }
 
 /* WebGL missing or the context died: a still hero, then the real sections in normal flow. */
@@ -299,8 +299,8 @@ html.tc3d .tc3d-root .blk.r{right:calc(var(--pad) + 40px);top:50%;transform:tran
 html.tc3d .tc3d-root .blk.b{left:var(--pad);bottom:110px;max-width:min(760px,60vw)}
 html.tc3d .tc3d-root .eyebrow{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:24px}
 html.tc3d .tc3d-root .eyebrow i{width:28px;height:2px;background:var(--copper)}
-html.tc3d .tc3d-root h1,html.tc3d .tc3d-root h2,html.tc3d .tc3d-root h3{font-weight:800;letter-spacing:-.02em;line-height:.98}
-html.tc3d .tc3d-root h1{font-size:clamp(44px,6.3vw,104px)}
+html.tc3d .tc3d-root div:where(.tc-h1),html.tc3d .tc3d-root h2,html.tc3d .tc3d-root h3{font-weight:800;letter-spacing:-.02em;line-height:.98}
+html.tc3d .tc3d-root div:where(.tc-h1){font-size:clamp(44px,6.3vw,104px)}
 html.tc3d .tc3d-root h2{font-size:clamp(40px,5.4vw,88px)}
 html.tc3d .tc3d-root h3{font-size:clamp(30px,3.4vw,54px);line-height:1.02}
 html.tc3d .tc3d-root .w{display:inline-block;overflow:hidden;vertical-align:top;padding:.04em .02em .1em;margin:-.04em -.02em -.1em}
@@ -371,7 +371,7 @@ html.tc3d .tc3d-root footer svg.logo{color:#fff;height:20px}
   html.tc3d .tc3d-root header{padding:18px var(--pad)} html.tc3d .tc3d-root svg.logo{height:17px} html.tc3d .tc3d-root header .cta{height:44px;padding:0 16px;font-size:13px}
   html.tc3d .tc3d-root .blk.l,html.tc3d .tc3d-root .blk.r,html.tc3d .tc3d-root .blk.b{padding-top:70px}
   html.tc3d .tc3d-root .blk::before{content:"";position:absolute;inset:-10px calc(var(--pad) * -1) -120px;z-index:-1;background:linear-gradient(transparent,var(--scrim) 70px);pointer-events:none}
-  html.tc3d .tc3d-root h1{font-size:40px}html.tc3d .tc3d-root h2{font-size:36px}html.tc3d .tc3d-root h3{font-size:30px}
+  html.tc3d .tc3d-root div:where(.tc-h1){font-size:40px}html.tc3d .tc3d-root h2{font-size:36px}html.tc3d .tc3d-root h3{font-size:30px}
   html.tc3d .tc3d-root .lede{margin-top:16px}html.tc3d .tc3d-root .actions{margin-top:22px}html.tc3d .tc3d-root .spec{display:none}
   html.tc3d .tc3d-root .blk.l,html.tc3d .tc3d-root .blk.r,html.tc3d .tc3d-root .blk.b{left:var(--pad);right:var(--pad);top:auto;bottom:86px;transform:none;max-width:none}
   html.tc3d .tc3d-root .lede{font-size:16px}
@@ -386,7 +386,7 @@ html.tc3d .tc3d-root footer svg.logo{color:#fff;height:20px}
 
 /* ---------- v3 additions ---------- */
 html.tc3d .tc3d-root .blk.wide{max-width:min(720px,52vw)}
-html.tc3d .tc3d-root h1.hero{font-size:clamp(46px,6.4vw,108px)}
+html.tc3d .tc3d-root div:where(.tc-h1).hero{font-size:clamp(46px,6.4vw,108px)}
 html.tc3d .tc3d-root .kick{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;color:var(--ink2);margin-bottom:22px}
 html.tc3d .tc3d-root .kick i{width:28px;height:2px;background:var(--copper)}
 html.tc3d .tc3d-root .logos{position:absolute;left:0;right:0;bottom:78px;z-index:3;visibility:hidden;pointer-events:none}
@@ -516,8 +516,8 @@ html.tc3d .tc3d-root .w{padding:.08em .05em .24em;margin:-.08em -.05em -.24em}
 html.tc3d .tc3d-root .w>span{padding:.04em 0 .2em;margin:-.04em 0 -.2em}
 
 /* type sized to sit neatly on screen */
-html.tc3d .tc3d-root h1{font-size:clamp(38px,4.1vw,72px);line-height:1.02}
-html.tc3d .tc3d-root h1.hero{font-size:clamp(38px,4.1vw,72px)}
+html.tc3d .tc3d-root div:where(.tc-h1){font-size:clamp(38px,4.1vw,72px);line-height:1.02}
+html.tc3d .tc3d-root div:where(.tc-h1).hero{font-size:clamp(38px,4.1vw,72px)}
 html.tc3d .tc3d-root h2{font-size:clamp(34px,3.7vw,62px);line-height:1.04}
 html.tc3d .tc3d-root h3{font-size:clamp(26px,2.5vw,42px);line-height:1.08}
 html.tc3d .tc3d-root .blk.wide{max-width:min(880px,60vw)}
@@ -526,7 +526,7 @@ html.tc3d .tc3d-root .blk.about .lede{max-width:520px}
 
 /* headlines hover: a slow float plus a little parallax with the cursor */
 @keyframes hov{0%,100%{translate:0 0}50%{translate:0 -7px}}
-html.tc3d .tc3d-root .blk h1,html.tc3d .tc3d-root .blk h2,html.tc3d .tc3d-root .blk h3{animation:hov 7s ease-in-out infinite;transform:translate3d(calc(var(--px,0) * -14px),calc(var(--py,0) * -10px),0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+html.tc3d .tc3d-root .blk div:where(.tc-h1),html.tc3d .tc3d-root .blk h2,html.tc3d .tc3d-root .blk h3{animation:hov 7s ease-in-out infinite;transform:translate3d(calc(var(--px,0) * -14px),calc(var(--py,0) * -10px),0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 html.tc3d .tc3d-root .blk .lede{animation:hov 7s ease-in-out -2s infinite}
 
 /* clickable text leans toward the cursor and zooms in as it gets close */
@@ -618,7 +618,7 @@ html.tc3d .tc3d-root .pring .face img{top:11%}
 
 
   html.tc3d .tc3d-root .blk.sus-blk,html.tc3d .tc3d-root .blk.prod,html.tc3d .tc3d-root .blk.about,html.tc3d .tc3d-root .blk.wide{max-width:none}
-  html.tc3d .tc3d-root h1.hero{font-size:clamp(32px,8.6vw,40px)}
+  html.tc3d .tc3d-root div:where(.tc-h1).hero{font-size:clamp(32px,8.6vw,40px)}
   html.tc3d .tc3d-root .blk.wide:not(.about){bottom:150px}
   html.tc3d .tc3d-root .logos{bottom:58px}html.tc3d .tc3d-root .logos .mask{padding:6px 0}html.tc3d .tc3d-root .logos .track{gap:34px}
   html.tc3d .tc3d-root h2.sus{font-size:clamp(34px,9.5vw,46px)}
@@ -761,8 +761,8 @@ html.tc3d body.on-paper .tc3d-root .tc-sb i{background:rgba(23,43,70,.45)}
 html.tc3d .tc3d-root .stage .grain{z-index:2}
 
 /* hero headline: clean silver-white */
-html.tc3d .tc3d-root .stage>.blk.wide h1.lit .w>span{background:linear-gradient(180deg,#ffffff 0%,#f3f6fa 45%,#cdd7e4 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent}
-html.tc3d .tc3d-root .stage>.blk.wide h1.lit{filter:drop-shadow(0 10px 24px rgba(3,8,16,.45))}
+html.tc3d .tc3d-root .stage>.blk.wide div:where(.tc-h1).lit .w>span{background:linear-gradient(180deg,#ffffff 0%,#f3f6fa 45%,#cdd7e4 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent}
+html.tc3d .tc3d-root .stage>.blk.wide div:where(.tc-h1).lit{filter:drop-shadow(0 10px 24px rgba(3,8,16,.45))}
 
 /* hero to About: no paper wipe, the machine itself carries the change */
 html.tc3d .tc3d-root .fold.paper{display:none!important}
@@ -813,7 +813,7 @@ html.tc3d .tc3d-root .tc-form .cta[disabled]{opacity:.6;pointer-events:none}
 /* tablets get the touch layout with larger type */
 @media (min-width:600px) and (max-width:1023px){
   html.tc3d .tc3d-root .blk.l,html.tc3d .tc3d-root .blk.r,html.tc3d .tc3d-root .blk.b{max-width:min(720px,86vw)!important}
-  html.tc3d .tc3d-root .stage h1{font-size:clamp(56px,8.4vw,84px)}
+  html.tc3d .tc3d-root .stage div:where(.tc-h1){font-size:clamp(56px,8.4vw,84px)}
   html.tc3d .tc3d-root .stage h2{font-size:clamp(46px,7vw,70px)}
   html.tc3d .tc3d-root .lede{font-size:20px;max-width:600px}
   html.tc3d .tc3d-root header svg.logo{height:30px}

@@ -11,7 +11,7 @@ var ic=function(v){return v*v*v};
 var V=function(e,a,b){return cl((e-a)/(b-a),0,1)};
 
 var L=document.createElement('div');L.id='tc-ship';
-L.innerHTML='<div class="ts-dust"></div><div class="ts-truck"><img src="'+A+'img/truck.webp" alt=""></div>';
+L.innerHTML='<div class="ts-dust"></div><div class="ts-truck"><img alt=""></div>';L.querySelector('.ts-truck img').src=A+'img/truck.webp'; // through the image setter, so phones fetch it after the opening
 (document.querySelector(".tc3d-root")||document.body).appendChild(L);
 var truck=L.querySelector('.ts-truck'),dust=L.querySelector('.ts-dust');
 var W,H,TW,TH,mob;

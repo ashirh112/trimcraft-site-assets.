@@ -194,7 +194,7 @@
   var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
   // story headings: driven by the reveal clock in the main loop (t = seconds since entry, -1 when away)
   window.__tcFill = function (el, t) {
-    var h = el.querySelector('h1,h2,h3'); if (!h || h.classList.contains('hero')) return;
+    var h = el.querySelector('.tc-h1,h1,h2,h3'); if (!h || h.classList.contains('hero')) return;
     if (!h.__tfOn) { h.__tfOn = 1; h.classList.add('tcf'); }
     if (t < 0) { if (h.__tfS !== 0) { h.__tfS = 0; paint(h, 0); } return; }
     if (t < .05 || h.__tfS === 0) { tone(h); h.__tfS = 1; }

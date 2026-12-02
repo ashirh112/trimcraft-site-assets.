@@ -50,9 +50,9 @@
   var SFX = phone ? '-m' : '';
   var SCRIPTS = phone
     ? ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js', 'js/tc-work.js',
-      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'js/tc-adapt.js']
+      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'js/tc-res.js']
     : ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js',
-      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js'];
+      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js', 'js/tc-res.js'];
 
   // every script starts downloading now, side by side; they still run one after another, in order, from the cache
   SCRIPTS.forEach(function (f) {
@@ -93,10 +93,14 @@
   W.TC3D_BASE = B; W.TC3D_YEAR = Y;
   // the same settings the original pages set in their head
   if (phone) {
-    W.TC_MOBILE = true; W.TCAA = true; W.TC_DPR_CAP = TIER ? 1.5 : 1.25; W.TC_TEX_SCALE = 0.5; W.TC_SMALL_TEX = true;
+    W.TC_MOBILE = true; W.TCAA = true; W.TC_DPR_CAP = 1.5; W.TC_TEX_SCALE = 0.5; W.TC_SMALL_TEX = true; // full sharpness at rest; the opening and scrolling draw lower (tc-res.js)
     // pictures are drawn straight at the size the phone keeps on the graphics card (they were drawn up to three times
     // larger and then shrunk, which cost most of the load time on Android); the same pixels end up on screen
     W.__tcTexMax = 1024;
+    // smaller phones (4 GB memory or less, or 6 cores or less): edges are not multi-sampled and soft shadows use
+    // fewer blur samples, as the owner asked for these devices
+    var mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+    if (mem <= 4 || cores <= 6) { W.TCAA = false; W.TC_LOWDEV = 1; }
     W.TC_IDLE = true; W.TC_NATIVE_SCROLL = true; W.TCQ = true; W.__tcInkDur = 700; W.TC_REVEAL_MS = 900;
     H.dataset.phone = '1';
   } else {
@@ -485,5 +489,17 @@
     // the page was slow to get here and the plain wordmark is already showing: the loader starts on the finished wordmark
     if (performance.now() > 1700) W.__tcInkDur = 1;
     start();
+    /* The graphics context is opened now, behind the loader, while the scene's scripts are still downloading, with
+       exactly the settings the scene asks for (so the scene picks up this same context instead of opening one later). */
+    setTimeout(function () {
+      try {
+        var cv = root.querySelector('#gl');
+        if (cv && !W.__tcBoot) cv.getContext('webgl2', {
+          alpha: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false,
+          antialias: W.TCAA !== void 0 ? W.TCAA : !W.TC_MOBILE, powerPreference: W.TC_POWER || 'high-performance',
+          failIfMajorPerformanceCaveat: false
+        });
+      } catch (e) {}
+    }, 0);
   }).catch(abort);
 })();

@@ -11,7 +11,7 @@
     if (!d || !d.pr || typeof sh !== 'function') { if (tries < 150) setTimeout(function () { start(tries + 1); }, 200); return; }
     if (W.__tcPerf) return; W.__tcPerf = 1;
     var pr = d.pr, n = 0;
-    var adaptive = !W.TC_MOBILE && !/[?&]adpr=0/.test(location.search);
+    var adaptive = false; // drawing density while scrolling now lives in tc-res.js (no canvas resizing)
     var LOW = 1.5, full = 0, low = false, lastY = null, lastT = 0, fastN = 0, slowSince = 0, lowSince = 0, intro = 0, introEnd = 0;
     W.__tcSh = function () {
       var rv = W.__tcRevealAt, inIntro = rv && performance.now() < rv + 2700;

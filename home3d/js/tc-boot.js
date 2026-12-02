@@ -38,20 +38,46 @@
     return url;
   }
 
+  /* Phones: the large pictures of the later chapters (the sustainability cards, the solar roof, the bales and the
+     truck) start downloading only once the loader has lifted, one at a time when the phone is idle, so they do not
+     compete with the opening. They are far down the story, so they are in place long before they are reached. */
+  var later = [], laterOn = false;
+  function isLate(u) {
+    return isPhone() && !window.__tcRevealAt && typeof u === "string" && /img\/sust\/(?:card-|solar-roof|bales)|img\/truck\.webp/.test(u);
+  }
+  function laterPump() {
+    var rv = window.__tcRevealAt;
+    if (!rv || performance.now() < rv + 1500) { setTimeout(laterPump, 400); return; }
+    var x = later.shift();
+    if (x) { try { x[2](x[0], x[1]); } catch (e) {} }
+    if (!later.length) { laterOn = false; return; }
+    if (window.requestIdleCallback) requestIdleCallback(function () { setTimeout(laterPump, 150); }, { timeout: 1200 });
+    else setTimeout(laterPump, 250);
+  }
+  function holdLater(el, v, put) {
+    later.push([el, v, put]);
+    if (!laterOn) { laterOn = true; setTimeout(laterPump, 400); }
+  }
+
   if (small || desk) {
     var proto = HTMLImageElement.prototype;
     var desc = Object.getOwnPropertyDescriptor(proto, "src");
     if (desc && desc.set && desc.get) {
+      var putSrc = function (el, v) { desc.set.call(el, v); };
       Object.defineProperty(proto, "src", {
         configurable: true,
         enumerable: desc.enumerable,
         get: function () { return desc.get.call(this); },
-        set: function (v) { desc.set.call(this, rewrite(v)); }
+        set: function (v) { v = rewrite(v); if (isLate(v)) { holdLater(this, v, putSrc); return; } desc.set.call(this, v); }
       });
     }
     var setAttr = proto.setAttribute;
+    var putAttr = function (el, v) { setAttr.call(el, "src", v); };
     proto.setAttribute = function (n, v) {
-      if (typeof n === "string" && n.toLowerCase() === "src") v = rewrite(v);
+      if (typeof n === "string" && n.toLowerCase() === "src") {
+        v = rewrite(v);
+        if (this instanceof HTMLImageElement && isLate(v)) { holdLater(this, v, putAttr); return; }
+      }
       return setAttr.call(this, n, v);
     };
   }
