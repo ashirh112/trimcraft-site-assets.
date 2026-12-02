@@ -251,7 +251,7 @@ function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; re
     sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.classList.contains('open')) close(); });
     if (cnt) {
-      cnt.setAttribute('role', 'button'); cnt.tabIndex = 0; cnt.setAttribute('aria-label', 'Go to section');
+      cnt.setAttribute('role', 'button'); cnt.tabIndex = 0; cnt.setAttribute('aria-haspopup', 'dialog'); // its name is the text it shows (number and section)
       cnt.addEventListener('click', open);
       cnt.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     }

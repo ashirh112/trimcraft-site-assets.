@@ -56,11 +56,16 @@
   function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
 
   function setup() {
-    var r = loader.getBoundingClientRect();
-    W = r.width; H = r.height;
+    // sizes from the boxes boot.js measured before the stage was added (the loader fills the window and the wordmark
+    // is min(62vw, 800px) wide, centred); measuring them here made the browser lay out the whole new stage at once
+    var vp = window.__tcVP;
+    if (vp && vp.w && vp.h) {
+      W = vp.w; H = vp.h; lw = Math.min(vp.w * .62, 800); lh = lw * VH / VW; lx = (W - lw) / 2; ly = (H - lh) / 2;
+    } else {
+      var r = loader.getBoundingClientRect(), s = solid.getBoundingClientRect();
+      W = r.width; H = r.height; lw = s.width; lh = s.height; lx = s.left - r.left; ly = s.top - r.top;
+    }
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    var s = solid.getBoundingClientRect();
-    lw = s.width; lh = s.height; lx = s.left - r.left; ly = s.top - r.top;
 
     // sample the wordmark
     var sc = 0.32, ow = Math.ceil(VW * sc), oh = Math.ceil(VH * sc);

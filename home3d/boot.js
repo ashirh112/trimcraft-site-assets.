@@ -90,6 +90,85 @@
     };
   }
 
+
+  /* Start-up work is cut into short slices so a slow phone never freezes for long while the scene gets ready.
+     __tcSlices runs a list of small jobs, a few milliseconds' worth per turn, and yields to the browser in between. */
+  var post = (function () {
+    if (typeof MessageChannel === 'undefined') return function (f) { setTimeout(f, 0); };
+    var q = [], ch = new MessageChannel();
+    ch.port1.onmessage = function () { var f = q.shift(); if (f) f(); };
+    return function (f) { q.push(f); ch.port2.postMessage(0); };
+  })();
+  W.__tcPost = post;
+  // a slice takes another job only if the last job, repeated, would still end inside 8 ms
+  var BUDGET = function () { return W.__tcSlice || 8; };
+  W.__tcSlices = function (jobs, done) {
+    var i = 0;
+    (function run() {
+      var s0 = performance.now(), t = s0, last = 0;
+      while (i < jobs.length && (t === s0 || t - s0 + last < BUDGET())) {
+        try { jobs[i](); } catch (e) {} i++;
+        var t1 = performance.now(); last = t1 - t; t = t1;
+      }
+      if (i < jobs.length) post(run); else if (done) post(done);
+    })();
+  };
+  /* Card pictures are painted one per turn, never two in the same frame. */
+  var paintQ = [], painting = false;
+  W.__tcPaint = function (fn) {
+    paintQ.push(fn);
+    if (painting) return;
+    painting = true;
+    (function next() { var f = paintQ.shift(); if (!f) { painting = false; return; } try { f(); } catch (e) {} post(next); })();
+  };
+  /* Shader programs for the whole scene, object by object in short slices (the stock call does them all in one go),
+     including both sides of see-through two-sided parts, which the renderer draws as two passes. Calls back when the
+     graphics driver has finished linking them in its own threads. */
+  W.__tcCompileA = function (pr, sc, cam, cb) {
+    var reps = [], seen = {}, mats = new Set(), fin = false;
+    var done = function () { if (fin) return; fin = true; try { cb(); } catch (e) {} };
+    try {
+      // one object for each material and object kind (a program depends on both), a handful per slice
+      sc.traverse(function (o) {
+        if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
+          var k = m.uuid + '|' + (o.receiveShadow ? 1 : 0) + (o.isInstancedMesh ? 1 : 0) + (o.isSkinnedMesh ? 1 : 0) + (o.isPoints ? 1 : 0) + (o.isLine ? 1 : 0) + (o.isSprite ? 1 : 0) + (o.morphTargetInfluences ? 1 : 0) + (o.geometry && o.geometry.attributes && o.geometry.attributes.color ? 1 : 0) + (o.geometry && o.geometry.attributes && o.geometry.attributes.tangent ? 1 : 0);
+          if (!seen[k]) { seen[k] = 1; reps.push(o); }
+        });
+      });
+    } catch (e) { return done(); }
+    var batch = function (list) {
+      // the renderer only walks what it is given: a stand-in holding just these objects, the scene supplying the lights
+      var holder = { traverse: function (f) { list.forEach(f); }, traverseVisible: function () {} };
+      try { pr.compile(holder, cam, sc).forEach(function (m) { mats.add(m); }); } catch (e) {}
+      list.forEach(function (o) {
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
+          if (m && m.transparent && m.side === 2 && !m.forceSinglePass) {
+            var h1 = { traverse: function (f) { f(o); }, traverseVisible: function () {} };
+            try {
+              m.side = 1; m.needsUpdate = true; pr.compile(h1, cam, sc);
+              m.side = 0; m.needsUpdate = true; pr.compile(h1, cam, sc);
+            } catch (e) {}
+            m.side = 2; m.needsUpdate = true;
+          }
+        });
+      });
+    };
+    var jobs = [];
+    for (var i = 0; i < reps.length; i += 6) (function (l) { jobs.push(function () { batch(l); }); })(reps.slice(i, i + 6));
+    W.__tcSlices(jobs, function () {
+      var t0 = performance.now();
+      (function poll() {
+        var wait = false;
+        mats.forEach(function (m) {
+          var p = pr.properties.get(m).currentProgram;
+          if (!p || p.isReady()) mats.delete(m); else wait = true;
+        });
+        if (!wait || performance.now() - t0 > 4000) return done();
+        setTimeout(poll, 8);
+      })();
+    });
+  };
   W.TC3D_BASE = B; W.TC3D_YEAR = Y;
   // the same settings the original pages set in their head
   if (phone) {
@@ -183,39 +262,114 @@
     requestAnimationFrame(holdPose);
   })();
 
-  /* The scene's very first drawing hands every shape to the graphics card. Done in one go that froze the page for
-     about a quarter of a second, so it is done a few shapes at a time, behind the poster. */
+  /* Before the scene is shown (behind the poster and loader) everything the first frame would otherwise do at once is
+     done ahead, in slices of a few milliseconds:
+     1. every picture is handed to the graphics card, one per slice;
+     2. the shadow shaders (depth and soft-shadow blur) are linked in the driver's own threads, against a target of the
+        same kind as the shadow map, so the first shadow does not wait for them;
+     3. each linked program is asked once for its inputs (that question waits for the link, so it is asked when ready);
+     4. every shape is sent to the graphics card, eight per job, drawn into a 4 pixel corner;
+     5. one full drawing, shadows included, still into the corner, so the first visible frame has nothing new to do. */
   W.__tcPre = function (doneCb) {
-    var d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi, ms = [], i = 0, fin = false, sm = pr && pr.shadowMap, au;
+    var d = W.__tcDbg || {}, pr = d.pr, sc = d.an, cam = d.Bi, ms = [], fin = false, sm = pr && pr.shadowMap, au;
+    // the hidden scene (under the loader) is not drawn between the slices: a full frame there costs more than a slice
+    var skip0 = W.__tcSkip; W.__tcSkip = true;
     var end = function () {
       if (fin) return; fin = true;
+      W.__tcSkip = skip0;
       ms.forEach(function (o) { o.visible = true; });
-      try { pr.setScissorTest(false); if (sm) sm.autoUpdate = au; } catch (e) {}
+      try { pr.setRenderTarget(null); pr.setScissorTest(false); if (sm) { sm.autoUpdate = au; sm.needsUpdate = true; } } catch (e) {}
       try { doneCb(); } catch (e) {}
     };
     try {
       if (!pr || !sc || !cam) return end();
+      setTimeout(end, 6000); // never hold the opening for this
       sc.traverseVisible(function (o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) ms.push(o); });
+      // 1. pictures
+      var KEYS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'], seen = {}, texJobs = [];
+      sc.traverse(function (o) {
+        var mm = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        mm.forEach(function (m) { KEYS.forEach(function (k) {
+          var t = m[k], im = t && t.image;
+          if (t && im && !seen[t.uuid] && t.version > 0 && (im.width || im.videoWidth) && im.complete !== false && !t.isVideoTexture) {
+            seen[t.uuid] = 1; texJobs.push(function () { pr.initTexture(t); });
+          }
+        }); });
+      });
+      // 2. shadow shaders
+      var light = null;
+      sc.traverseVisible(function (o) { if (!light && o.isLight && o.castShadow && o.shadow) light = o; });
+      var sx = sm && sm.__tc, shJobs = [], shMats = [], tmpRT = null;
+      if (sm && sm.enabled && light && sx && light.shadow.map === null) {
+        var bs = light.shadow.blurSamples;
+        if (sm.type === 3 && sx.v.defines.VSM_SAMPLES !== bs) {
+          sx.v.defines.VSM_SAMPLES = bs; sx.h.defines.VSM_SAMPLES = bs; sx.v.needsUpdate = true; sx.h.needsUpdate = true;
+        }
+        var vsm = sm.type === 3, flip = { 0: 1, 1: 0, 2: 2 }, keys = {};
+        sc.traverseVisible(function (o) {
+          if (!(o.isMesh || o.isLine || o.isPoints) || !(o.castShadow || o.receiveShadow && vsm)) return;
+          var mm = Array.isArray(o.material) ? o.material : [o.material];
+          mm.forEach(function (m) {
+            if (!m || !m.visible) return;
+            var side = m.shadowSide !== null && m.shadowSide !== void 0 ? m.shadowSide : (vsm ? m.side : flip[m.side]);
+            var k = [side, !!m.map, !!m.alphaMap, m.alphaTest > 0, o.receiveShadow, !!o.isInstancedMesh, !!o.isPoints, !!o.isLine].join();
+            if (keys[k]) return; keys[k] = 1;
+            var dm = sx.depth.clone();
+            dm.side = side; dm.map = m.map; dm.alphaMap = m.alphaMap; dm.alphaTest = m.alphaTest;
+            shMats.push(dm);
+            shJobs.push(function () { var om = o.material, ch = o.children; o.material = dm; o.children = []; try { pr.compile(o, light.shadow.camera, sc); } finally { o.material = om; o.children = ch; } });
+          });
+        });
+        if (vsm) [sx.v, sx.h].forEach(function (m) {
+          shMats.push(m);
+          shJobs.push(function () { var q = sx.quad, om = q.material; q.material = m; try { pr.compile(q, light.shadow.camera, sc); } finally { q.material = om; } });
+        });
+        // shadow maps and their blur target carry no colour space and no tone mapping: link against a target like them
+        shJobs.unshift(function () {
+          tmpRT = W.__tcRTClass ? new W.__tcRTClass(1, 1) : null;
+          if (tmpRT) pr.setRenderTarget(tmpRT);
+        });
+        shJobs.push(function () { pr.setRenderTarget(null); });
+      }
+      // 4. shapes, eight per job, drawn into the corner with shadows off
+      var geoJobs = [];
+      for (var gi = 0; gi < ms.length; gi += 8) (function (b) {
+        geoJobs.push(function () {
+          b.forEach(function (o) { o.visible = true; });
+          pr.render(sc, cam);
+          b.forEach(function (o) { o.visible = false; });
+        });
+      })(ms.slice(gi, gi + 8));
       ms.forEach(function (o) { o.visible = false; });
-      // nothing needs to be seen yet: draw into a 4 pixel corner and leave the shadows for the first real frame
       pr.setScissor(0, 0, 4, 4); pr.setScissorTest(true);
       if (sm) { au = sm.autoUpdate; sm.autoUpdate = false; sm.needsUpdate = false; }
-      setTimeout(end, 2500);
-      var step = function () {
-        if (fin) return;
-        try {
-          var s0 = performance.now(), b;
-          do {
-            b = ms.slice(i, i + 4); i += 4;
-            b.forEach(function (o) { o.visible = true; });
-            pr.render(sc, cam);
-            b.forEach(function (o) { o.visible = false; });
-          } while (i < ms.length && performance.now() - s0 < 7);
-        } catch (e) { return end(); }
-        if (i >= ms.length) return end();
-        requestAnimationFrame(step);
+      var ready = function (list, cb) {
+        var t0 = performance.now();
+        (function poll() {
+          var wait = list.some(function (m) { var p = pr.properties.get(m).currentProgram; return p && !p.isReady(); });
+          if (!wait || performance.now() - t0 > 2500) return cb();
+          setTimeout(poll, 8);
+        })();
       };
-      step();
+      var asked = function () {
+        // 3. every linked program asked once for its inputs, one per job
+        var pj = [];
+        (pr.info.programs || []).forEach(function (p) { if (!p.__tcAsked && p.isReady()) pj.push(function () { p.__tcAsked = 1; p.getUniforms(); p.getAttributes(); }); });
+        return pj;
+      };
+      W.__tcSlices(texJobs.concat(shJobs), function () {
+        ready(shMats, function () {
+          W.__tcSlices(asked().concat(geoJobs), function () {
+            // 5. one full drawing into the corner, shadows included
+            W.__tcSlices([function () {
+              ms.forEach(function (o) { o.visible = true; });
+              if (sm) sm.needsUpdate = true;
+              pr.render(sc, cam);
+              ms.forEach(function (o) { o.visible = false; });
+            }].concat(asked()), end);
+          });
+        });
+      });
     } catch (e) { end(); }
   };
 
@@ -275,11 +429,11 @@
               });
             }
             var s0 = performance.now();
-            while (ti < texs.length && performance.now() - s0 < 5) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
+            if (ti < texs.length && performance.now() - s0 < 5) { try { pr.initTexture(texs[ti]); } catch (e) {} ti++; }
             if (ti >= texs.length || now - tStage > 1500) {
               stage = 2; tStage = now;
               var nx = function () { if (stage === 3) return; stage = 3; W.__tcSkip = false; tStage = performance.now(); good = 0; last = 0; };
-              try { pr.compileAsync(sc, cam).then(nx, nx); } catch (e) { nx(); }
+              try { W.__tcCompileA ? W.__tcCompileA(pr, sc, cam, nx) : pr.compileAsync(sc, cam).then(nx, nx); } catch (e) { nx(); }
               setTimeout(nx, 1500);
             }
           } else if (stage === 3) {
@@ -454,6 +608,16 @@
     fetch(STG + 'stage' + SFX + '.html').then(function (r) { if (!r.ok) throw 0; return r.text(); }),
     cssReady
   ]).then(function (r) {
+    try {
+      var pb = D.createElement('div');
+      pb.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;contain:strict';
+      var pg = D.createElement('div');
+      pg.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;visibility:hidden;pointer-events:none;contain:strict';
+      D.body.appendChild(pb); D.body.appendChild(pg);
+      var rb = pb.getBoundingClientRect(), rg = pg.getBoundingClientRect();
+      W.__tcVP = { w: rb.width, h: rb.height, gw: rg.width, gh: rg.height };
+      pb.remove(); pg.remove();
+    } catch (e) {}
     root = D.createElement('div');
     root.className = 'tc3d-root';
     root.setAttribute('aria-hidden', 'true');
@@ -470,9 +634,9 @@
       if (!tp || !gl) return null;
       // the picture taken at the window shape closest to this one (the page's own <picture> can only go by the visible
       // window; the canvas is as tall as the screen with the browser bars away, and that is the shape that counts here)
-      var base = (tp.getAttribute('src') || '').replace(/[^\/]+$/, ''), r = gl.getBoundingClientRect();
+      var base = (tp.getAttribute('src') || '').replace(/[^\/]+$/, ''), vp = W.__tcVP, r = vp ? { width: vp.gw, height: vp.gh } : gl.getBoundingClientRect();
       var a = (r.width || W.innerWidth) / Math.max(1, r.height || W.innerHeight);
-      var T = W.innerWidth < 820 ? [['m046', .462], ['m052', .52], ['m060', .6], ['m075', .75]]
+      var T = (vp ? vp.w : W.innerWidth) < 820 ? [['m046', .462], ['m052', .52], ['m060', .6], ['m075', .75]]
         : [['d160', 1.6], ['d178', 1.778], ['d190', 1.9], ['d205', 2.05], ['d225', 2.25]];
       var best = T[0];
       T.forEach(function (t) { if (Math.abs(t[1] - a) < Math.abs(best[1] - a)) best = t; });
@@ -494,6 +658,12 @@
     setTimeout(function () {
       try {
         var cv = root.querySelector('#gl');
+        if (cv && !W.__tcBoot) {
+          // the window size measured before the stage was added (reading it now would make the browser lay out the new stage)
+          var vq = W.__tcVP || {}, P = Math.min(W.devicePixelRatio || 1, W.TC_DPR_CAP || 2);
+          var lw = vq.w || W.innerWidth, lh = coarse ? Math.max(vq.gh || 0, vq.h || 0) || W.innerHeight : vq.h || W.innerHeight;
+          cv.__tcL = [lw, lh]; cv.width = Math.floor(lw * P); cv.height = Math.floor(lh * P);
+        }
         if (cv && !W.__tcBoot) cv.getContext('webgl2', {
           alpha: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false,
           antialias: W.TCAA !== void 0 ? W.TCAA : !W.TC_MOBILE, powerPreference: W.TC_POWER || 'high-performance',
