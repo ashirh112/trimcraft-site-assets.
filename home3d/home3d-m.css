@@ -1140,4 +1140,8 @@ html.tc3d-touch .tc3d-root .stage{height:100svh}
 html.tc3d .tc3d-root .hud{bottom:calc(30px + var(--tc-bb))}
 html.tc3d .tc3d-root .stage>.logos{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 html.tc3d .tc3d-root .hud .counter{transition:opacity .4s,visibility .4s,background .2s}
-html.tc3d:not(.tc-mq-gone) .tc3d-root .hud .counter{opacity:0;visibility:hidden}
+/* r72: hidden whenever the marquee is on screen, in both scroll directions (state kept on the label itself, and it wins
+   over anything else); when it shows, it sits at least 84px above the bottom edge (plus any safe-area inset), the same
+   clearance as the logos. The Scroll hint beside it keeps its place. */
+html.tc3d:not(.tc-mq-gone) .tc3d-root .hud .counter,html.tc3d .tc3d-root .hud .counter.tc-wait{opacity:0!important;visibility:hidden!important;transition:none!important}
+html.tc3d .tc3d-root .hud .counter{transform:translateY(calc(var(--tc-bb) - env(safe-area-inset-bottom,0px) - 62px))}

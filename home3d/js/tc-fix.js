@@ -344,12 +344,16 @@ function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; re
   addEventListener('resize', tick);
   tick();
 })();
-/* r71: the chapter label (phones) shows only once the client-logo marquee has fully gone. The marquee's own fade sets
-   its inline visibility to "hidden" when it is off screen; that attribute is watched, nothing is measured. */
+/* r71/r72: the chapter label (phones) shows only once the client-logo marquee has fully gone, and hides again as soon
+   as it comes back. The marquee's own fade sets its inline visibility to "hidden" when it is off screen; that attribute
+   is watched, checked again on every scroll and every quarter second, and the story position must also be past the
+   marquee. Nothing is measured, so this adds no layout work. */
 (function () {
-  var lg = document.querySelector('.stage > .logos'), H = document.documentElement;
-  if (!lg || !window.MutationObserver) { H.classList.add('tc-mq-gone'); return; }
-  function sync() { var g = lg.style.visibility === 'hidden'; if (H.classList.contains('tc-mq-gone') !== g) H.classList.toggle('tc-mq-gone', g); }
-  new MutationObserver(sync).observe(lg, { attributes: true, attributeFilter: ['style'] });
+  var lg = document.querySelector('.stage > .logos'), c = document.querySelector('.hud .counter'), H = document.documentElement, st = null;
+  function gone() { if (!lg) return true; var e = window.__tcEe; return lg.style.visibility === 'hidden' && !(typeof e === 'number' && e < .074); }
+  function sync() { var g = gone(); if (g === st) return; st = g; H.classList.toggle('tc-mq-gone', g); if (c) c.classList.toggle('tc-wait', !g); }
+  if (lg && window.MutationObserver) new MutationObserver(sync).observe(lg, { attributes: true, attributeFilter: ['style'] });
+  addEventListener('scroll', sync, { passive: true });
+  setInterval(sync, 250);
   sync();
 })();
