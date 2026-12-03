@@ -1130,3 +1130,15 @@ html.tc3d .tc3d-root .tc-poster-live img{display:block;width:100%;height:100%;ob
 html.tc3d .tc3d-root .blk.wide .actions{gap:6px}
 html.tc3d .tc3d-root .blk.wide .actions .cta{height:44px;padding:0 16px;font-size:13px;gap:8px}
 html.tc3d .tc3d-root .blk.wide .actions .txtlink{height:44px;font-size:13px}
+
+/* r70: iPhone first screen. Safari's bottom bar can sit over the foot of the stage, so on iOS the client logos and the
+   chapter label are lifted clear of it (more on phones with a home indicator), and on short screens the chapter label waits
+   for the first scroll, when Safari shrinks its bar. Android and desktop are unchanged (the safe-area inset is 0 there). */
+html.tc3d .tc3d-root{--tc-bb:env(safe-area-inset-bottom,0px)}
+@supports (-webkit-touch-callout:none){html.tc3d .tc3d-root{--tc-bb:max(env(safe-area-inset-bottom,0px),22px)}}
+html.tc3d-touch .tc3d-root .stage{height:100svh}
+html.tc3d .tc3d-root .hud{bottom:calc(30px + var(--tc-bb))}
+html.tc3d .tc3d-root .stage>.logos{bottom:calc(58px + var(--tc-bb))}
+@supports (-webkit-touch-callout:none){@media (max-height:800px){
+html.tc3d .tc3d-root .hud .counter{transition:opacity .4s,visibility .4s,background .2s}
+html.tc3d body:not(.tc-scrolled) .tc3d-root .hud .counter{opacity:0;visibility:hidden}}}
