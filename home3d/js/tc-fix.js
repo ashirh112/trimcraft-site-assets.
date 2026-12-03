@@ -344,3 +344,12 @@ function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; re
   addEventListener('resize', tick);
   tick();
 })();
+/* r71: the chapter label (phones) shows only once the client-logo marquee has fully gone. The marquee's own fade sets
+   its inline visibility to "hidden" when it is off screen; that attribute is watched, nothing is measured. */
+(function () {
+  var lg = document.querySelector('.stage > .logos'), H = document.documentElement;
+  if (!lg || !window.MutationObserver) { H.classList.add('tc-mq-gone'); return; }
+  function sync() { var g = lg.style.visibility === 'hidden'; if (H.classList.contains('tc-mq-gone') !== g) H.classList.toggle('tc-mq-gone', g); }
+  new MutationObserver(sync).observe(lg, { attributes: true, attributeFilter: ['style'] });
+  sync();
+})();
