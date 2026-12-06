@@ -1147,3 +1147,84 @@ html.tc3d .tc3d-root .hud .counter{transition:opacity .4s,visibility .4s,backgro
    clearance as the logos. The Scroll hint beside it keeps its place. */
 html.tc3d:not(.tc-mq-gone) .tc3d-root .hud .counter,html.tc3d .tc3d-root .hud .counter.tc-wait{opacity:0!important;visibility:hidden!important;transition:none!important}
 html.tc3d .tc3d-root .hud .counter{transform:translateY(calc(var(--tc-bb) - env(safe-area-inset-bottom,0px) - 62px))}
+
+/* ===== r77: phone layout pass =====
+   The phone page ends above the browser's bottom bar (the stage is 100svh), so nothing has to be lifted clear of it.
+   r71/r72 lifted the client logos and the chapter label 84px anyway; that left an empty strip under the logos and put the
+   label on top of the About cards, the product list, the Our work panel and the numbers.
+   Now: the chapter label and the back-to-top button share one band at the foot of the screen, and every section ends above it. */
+html.tc3d .tc3d-root .hud{bottom:calc(31px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .hud .counter{transform:none}
+html.tc3d .tc3d-root .tc-top{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+/* first screen: logos at the foot, the headline and buttons 40px lower, so the button row and the logos are no longer packed together */
+html.tc3d .tc3d-root .stage>.logos{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .blk.wide:not(.about){bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+/* sections end 82px above the foot; the product list stops above the label band */
+html.tc3d .tc3d-root .blk.about,html.tc3d .tc3d-root .blk.b,html.tc3d .tc3d-root .blk.panel{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .pdrum{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+/* About: the paper shade is solid behind the heading and text, so the machine shows above the heading and not through it */
+html.tc3d body.on-paper .tc3d-root .blk.about::before{background:linear-gradient(rgba(243,240,233,0),rgba(243,240,233,.94) 48px,#F3F0E9 74px)}
+/* Numbers: the block uses the full width (the numbers' captions no longer wrap to three lines) and the heading breaks in even lines */
+html.tc3d .tc3d-root .blk.b{max-width:none}
+html.tc3d .tc3d-root .blk.b h2.lit{max-width:9.4em;text-wrap:balance}
+/* narrow phones: the WhatsApp link stays beside the button; the header fits a 320px screen */
+@media (max-width:380px){
+html.tc3d .tc3d-root .blk.wide .actions{gap:4px}
+html.tc3d .tc3d-root .blk.wide .actions .cta{padding:0 13px;gap:6px}
+html.tc3d .tc3d-root .blk.wide .actions .txtlink{padding:0 4px}
+}
+@media (max-width:350px){
+html.tc3d .tc3d-root header{padding-left:14px;padding-right:14px}
+html.tc3d .tc3d-root header nav{gap:6px}
+html.tc3d .tc3d-root header nav .cta{padding:0 12px;font-size:12.5px}
+html.tc3d .tc3d-root header .logo{height:13.5px!important}
+html.tc3d .tc3d-root header .tc-mb{margin-left:4px}
+html.tc3d .tc3d-root .blk.prod h2{font-size:27px!important}
+html.tc3d .tc3d-root .tc-skipprod{right:14px;padding:0 11px}
+}
+/* short screens (most phones with the browser bars showing): About and Numbers tighten in steps so the heading never runs under the header */
+@media (max-height:720px){
+html.tc3d .tc3d-root .blk.about .lede{font-size:15px;line-height:1.5;margin-top:12px}
+html.tc3d .tc3d-root .blk.about .tl{margin-top:16px}
+html.tc3d .tc3d-root .blk.about .tl li{padding:8px 0}
+html.tc3d .tc3d-root .blk.about .tc-ach{margin-top:14px}
+html.tc3d .tc3d-root .blk.about .tc-ach-i{padding:10px 12px 11px}
+}
+@media (max-height:620px){
+html.tc3d .tc3d-root .blk.about,html.tc3d .tc3d-root .blk.b,html.tc3d .tc3d-root .blk.panel{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .blk.about .lede{display:none}
+html.tc3d .tc3d-root .blk.about h2{font-size:28px!important}
+html.tc3d .tc3d-root .blk.about .tl{margin-top:12px}
+html.tc3d .tc3d-root .blk.about .tl li{padding:6px 0}
+html.tc3d .tc3d-root .blk.about .tl b,html.tc3d .tc3d-root .blk.about .tl span{font-size:13px}
+html.tc3d .tc3d-root .blk.about .tc-ach{margin-top:12px;gap:8px}
+html.tc3d .tc3d-root .blk.about .tc-ach-i{padding:9px 11px 10px}
+html.tc3d .tc3d-root .blk.about .tc-ach-i b{font-size:15px}
+html.tc3d .tc3d-root .blk.about .tc-ach-i span{font-size:12px}
+html.tc3d .tc3d-root .blk.b h2.lit{font-size:28px!important}
+html.tc3d .tc3d-root .blk.b .big{gap:12px 14px;margin-top:16px}
+html.tc3d .tc3d-root .blk.b .big b{font-size:38px}
+html.tc3d .tc3d-root .blk.b .big span{font-size:13px}
+}
+@media (max-height:500px){
+html.tc3d .tc3d-root .blk.about,html.tc3d .tc3d-root .blk.b,html.tc3d .tc3d-root .blk.panel{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .blk.about .tc-ach{display:none}
+html.tc3d .tc3d-root .blk.about h2{font-size:26px!important}
+html.tc3d .tc3d-root .blk.about .tl li{padding:5px 0}
+html.tc3d .tc3d-root .blk.about .tl b,html.tc3d .tc3d-root .blk.about .tl span{font-size:12.5px}
+html.tc3d .tc3d-root .blk.b h2.lit{font-size:24px!important}
+html.tc3d .tc3d-root .blk.b .big{gap:8px 14px;margin-top:12px}
+html.tc3d .tc3d-root .blk.b .big b{font-size:32px}
+html.tc3d .tc3d-root .blk.b .big span{font-size:12.5px}
+}
+/* browsers without small-viewport units (older phones) keep the earlier clearance, because there the page can still sit under the bottom bar */
+@supports not (height:100svh){
+html.tc3d .tc3d-root .hud{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .tc-top{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .stage>.logos{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+html.tc3d .tc3d-root .blk.wide:not(.about){bottom:150px}
+html.tc3d .tc3d-root .blk.about,html.tc3d .tc3d-root .blk.b,html.tc3d .tc3d-root .blk.panel{bottom:136px}
+html.tc3d .tc3d-root .pdrum{bottom:126px}
+}
+/* phone menu: the pattern is anchored so its copper arc sits to the right of the menu words on every phone width (centred, it landed on "Our work" on narrower phones) */
+html.tc3d .tc3d-root .tc-pg{background-position:40px center}
