@@ -53,9 +53,56 @@
   var SFX = phone ? '-m' : '';
   var SCRIPTS = phone
     ? ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js', 'js/tc-work.js',
-      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'js/tc-res.js']
+      'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'js/tc-res.js', 'js/tc-adapt.js']
     : ['js/tc-ink.js', 'js/tc-steps.js', 'ring.js', 'js/tc-boot.js', 'app.js',
       'js/tc-ship.js', 'js/tc-shape.js', 'js/tc-arc.js', 'js/tc-sus.js', 'js/tc-fix.js', 'menu.js', 'js/tc-bgc.js', 'js/tc-perf.js', 'js/tc-res.js'];
+
+  /* sharp-mobile, phones: the page shows first. Instead of the navy cover and the ink loader, the still picture of the
+     scene's first frame shows at once, with the real header, headline and buttons over it. The live 3D fades in over
+     the picture when it is ready (the picture is the same frame, so the hand-over cannot be seen). Once the scene has
+     taken over, this layer removes itself and everything is exactly as before. A Back visit (which returns into the
+     story) keeps the old opening. Off with ?early=0. */
+  var EARLY = false;
+  try {
+    var navE = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    EARLY = phone && !(navE && navE.type === 'back_forward') && !/[?&]early=0/.test(location.search);
+  } catch (e) { EARLY = false; }
+  var earlyCss = null;
+  function earlyOff() {
+    if (!EARLY) return; EARLY = false;
+    H.classList.remove('tc-early');
+  }
+  function earlyGone() { earlyOff(); H.classList.remove('tc-e'); if (earlyCss) { earlyCss.remove(); earlyCss = null; } }
+  if (EARLY) {
+    earlyCss = D.createElement('style');
+    earlyCss.id = 'tc-early-css';
+    earlyCss.textContent =
+      'html.tc-early.tc3d-hold body::before,html.tc-early.tc3d-hold body::after{display:none!important}' +
+      'html.tc-early .tc3d-root .loader{visibility:hidden!important}' +
+      'html.tc-early .tc3d-root .stage>.blk.wide:not(.about),html.tc-early .tc3d-root .stage>.logos{visibility:visible!important}' +
+      'html.tc-early .tc3d-root .stage>.blk.wide:not(.about) [data-i],html.tc-early .tc3d-root .stage>.blk.wide:not(.about) .w>span,html.tc-early .tc3d-root .stage>.logos [data-i]{opacity:1!important;transform:none!important}' +
+      'html.tc-early,html.tc-early body{overflow:hidden!important}' +
+      // the header, headline and logos are already on screen, so they do not play the focus-in they used to play
+      // when the loader lifted (this part stays for the whole visit; the headline keeps its gentle hover)
+      'html.tc-e body.ready .tc3d-root header,html.tc-e body.ready .tc3d-root .stage>.logos{animation:none!important}' +
+      'html.tc-e body.ready .tc3d-root .stage>.blk.wide:not(.about){animation:tchover 7s ease-in-out 1.7s infinite!important}';
+    D.head.appendChild(earlyCss);
+    H.classList.add('tc-early', 'tc-e');
+    // hand back to the scene once it has revealed and its own headline styles have reached their final state
+    (function waitReveal() {
+      if (!EARLY) return;
+      var R = W.__tcRevealAt;
+      if (R) {
+        var blk = D.querySelector('.tc3d-root .stage>.blk.wide:not(.about)');
+        var parts = blk ? blk.querySelectorAll('[data-i],.w>span') : [];
+        var fin = !!blk && blk.style.visibility === 'visible';
+        for (var i = 0; fin && i < parts.length; i++) { var o = parts[i].style.opacity; if (o !== '' && +o < 1) fin = false; }
+        if (fin || performance.now() - R > 4000) return earlyOff();
+      }
+      requestAnimationFrame(waitReveal);
+    })();
+    setTimeout(earlyOff, 30000); // never keep this layer for long
+  }
 
   // every script starts downloading now, side by side; they still run one after another, in order, from the cache
   SCRIPTS.forEach(function (f) {
@@ -199,15 +246,16 @@
   W.TC3D_BASE = B; W.TC3D_YEAR = Y;
   // the same settings the original pages set in their head
   if (phone) {
-    W.TC_MOBILE = true; W.TCAA = true; W.TC_DPR_CAP = 1.5; W.TC_TEX_SCALE = 0.5; W.TC_SMALL_TEX = true; // full sharpness at rest; the opening and scrolling draw lower (tc-res.js)
-    // pictures are drawn straight at the size the phone keeps on the graphics card (they were drawn up to three times
-    // larger and then shrunk, which cost most of the load time on Android); the same pixels end up on screen
-    W.__tcTexMax = 1024;
-    // smaller phones (4 GB memory or less, or 6 cores or less): edges are not multi-sampled and soft shadows use
-    // fewer blur samples, as the owner asked for these devices
+    // sharp-mobile: every phone that copes draws the scene at 2x with smoothed edges and full-size pictures (iPhones
+    // report 6 cores, which used to switch the smoothing off and made edges look stepped). Only genuinely weak phones
+    // (entry graphics chip, 4 GB memory or less, or 4 cores or fewer) keep the lighter settings they had before.
+    // If frames get slow, tc-adapt.js steps the drawing density back down (never below 1.5x, the old setting).
     var mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
-    if (mem <= 4 || cores <= 6) { W.TCAA = false; W.TC_LOWDEV = 1; }
-    W.TC_IDLE = true; W.TC_NATIVE_SCROLL = true; W.TCQ = true; W.__tcInkDur = 700; W.TC_REVEAL_MS = 900;
+    var weak = TIER === 0 || mem <= 4 || cores <= 4;
+    W.TC_MOBILE = true; W.TCAA = !weak; W.TC_DPR_CAP = weak ? 1.5 : 2; W.TC_TEX_SCALE = weak ? 0.5 : 1; W.TC_SMALL_TEX = weak;
+    W.__tcTexMax = weak ? 1024 : 1536; // 1536 looks the same as 2048 on a 2x phone and needs about a third less graphics memory
+    if (weak) W.TC_LOWDEV = 1;
+    W.TC_IDLE = true; W.TC_NATIVE_SCROLL = true; W.TCQ = true; W.__tcInkDur = EARLY ? 1 : 700; W.TC_REVEAL_MS = 900;
     H.dataset.phone = '1';
   } else {
     if (w < 1200) {
@@ -509,6 +557,7 @@
     if (root) root.remove();
     H.classList.remove('tc3d', 'tc3d-fade', 'tc3d-on', 'lenis', 'lenis-smooth');
     H.style.overflow = '';
+    earlyGone();
     lift();
   }
 
