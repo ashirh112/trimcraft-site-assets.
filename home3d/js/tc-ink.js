@@ -118,16 +118,18 @@
      being read and the scene built), and every long step froze the dots. A worker keeps drawing through that. It also
      draws the solid wordmark itself, so the hand-over from dots to mark never waits for the page either. */
   function work() {
-    var S = self, cvs = null, ctx = null;
+    var S = self, cvs = null, ctx = null, go = false;
     var raf = S.requestAnimationFrame ? function (f) { return S.requestAnimationFrame(f); } : function (f) { return setTimeout(function () { f(performance.now()); }, 16); };
     function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
     function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
     S.onmessage = function (e) {
       var m = e.data || {};
       if (m.clear) { if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cvs.width, cvs.height); } return; }
+      if (m.go) { go = true; return; }
       cvs = m.cv; ctx = cvs && cvs.getContext('2d');
       if (!ctx) { S.postMessage({ fail: 1 }); return; }
-      var W = m.W, H = m.H, dpr = m.dpr, dots = m.dots, DUR = m.DUR, path = null, T0 = 0, n = 0, last = 0, mx = 0;
+      var W = m.W, H = m.H, dpr = m.dpr, dots = m.dots, DUR = m.DUR, path = null, T0 = 0, n = 0, last = 0, mx = 0, p = 0, orbit = 0, waited = false;
+      var K = DUR * .667; // how gently the gathering slows while the scene is not ready yet
       try { path = new Path2D(m.d); } catch (x) {}
       if (!path) S.postMessage({ nopath: 1 });
       function mark(a) {
@@ -136,15 +138,21 @@
       }
       function frame(now) {
         if (!T0) T0 = now;
-        if (last) mx = Math.max(mx, now - last); last = now; n++;
-        var p = (now - T0) / DUR;
+        var dtm = last ? now - last : 0;
+        if (last) mx = Math.max(mx, dtm); last = now; n++;
+        /* The dots used to finish on the clock and the finished wordmark then stood still until the scene was ready.
+           Now the first part runs on the clock as before; from there the gathering eases off while the scene is still
+           being prepared and picks its normal pace up again the moment it is, so the mark completes as the scene opens. */
+        if (DUR < 50 || p < .45) p += dtm / DUR;
+        else if (go) p += dtm / DUR * (waited ? 1.5 : 1);
+        else { p += (.77 - p) * (1 - Math.exp(-dtm / K)); orbit += dtm / DUR * .8; waited = waited || p > .6; } // dots not yet in the mark keep circling
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
         if (p >= 1) { mark(1); S.postMessage({ done: 1, n: n, mx: Math.round(mx) }); return; }
         var spread = clamp((p - .78) / .2);
         for (var i = 0; i < dots.length; i++) {
           var d = dots[i], a = d.a;
-          var ang = a.a0 + a.dir * (d.off + d.run * Math.min(p, .45) * 3.2);
+          var ang = a.a0 + a.dir * (d.off + d.run * (Math.min(p, .45) * 3.2 + orbit));
           var sx = a.cx + Math.cos(ang) * a.r, sy = a.cy + Math.sin(ang) * a.r;
           var g = ease(clamp((p - .3 - d.d) / .42));
           var x = sx + (d.tx - sx) * g, y = sy + (d.ty - sy) * g;
@@ -186,6 +194,12 @@
           }); });
         }
       };
+      // tell the drawing thread when the scene is ready (or the loader has been released some other way)
+      var iv = setInterval(function () {
+        if (!window.__tcReadyAt && !finished) return;
+        clearInterval(iv);
+        try { wk.postMessage({ go: 1 }); } catch (x) {}
+      }, 40);
       wk.postMessage({ cv: off, W: W, H: H, dpr: dpr, dots: dots, DUR: DUR, d: pathEl.getAttribute('d'), lx: lx, ly: ly, lw: lw, lh: lh, VW: VW, VH: VH }, [off]);
       return true;
     } catch (e) { end(); return true; } // the canvas may already be handed over: show the wordmark and go on
