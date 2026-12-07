@@ -1,4 +1,4 @@
-/* Trimcraft phone layout 1.0.0
+/* Trimcraft phone layout 1.1.0
    Acts only on screens 767px wide and below, never on the home page.
    To switch it off: remove the site script "tcmobile" in Webflow and publish. */
 (function(){
@@ -9,7 +9,7 @@ if(!W.matchMedia||!W.matchMedia('(max-width:767px)').matches)return;
 var GATE=__GATE__;
 if(GATE&&!/[?&]m=2(?:&|$)/.test(L.search))return;
 var seg=(P.split('/')[1]||'').replace(/[^a-z0-9-]/gi,'');
-H.classList.add('tcm');if(seg)H.classList.add('tcm-'+seg);H.setAttribute('data-tcm','1.0.0');
+H.classList.add('tcm');if(seg)H.classList.add('tcm-'+seg);H.setAttribute('data-tcm','1.1.0');
 var css=D.createElement('style');css.id='tcm-css';css.textContent=__CSS__;(D.head||H).appendChild(css);
 
 function ready(f){if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',f);else f()}
@@ -31,7 +31,7 @@ if(GATE)qa('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');if(h
 /* swipe cards: counter, progress line, hint */
 function rail(tr,sel){var cs=qa(sel,tr),n=cs.length;if(n<2)return;
 var r=el('div','tcm-rail','<span class="tcm-rail-n"><b>01</b> / '+pad(n)+'</span><span class="tcm-rail-t"><i class="tcm-rail-f"></i></span><span class="tcm-rail-h">Swipe'+AR+'</span>');
-tr.parentNode.insertBefore(r,tr.nextSibling);var nb=q('b',r),f=q('.tcm-rail-f',r),hint=q('.tcm-rail-h',r),t=0;
+if(tr.matches('.t-wrap-grid-g3'))r.className+=' tcm-rail-w';tr.parentNode.insertBefore(r,tr.nextSibling);var nb=q('b',r),f=q('.tcm-rail-f',r),hint=q('.tcm-rail-h',r),t=0;
 function upd(){t=0;var m=tr.scrollWidth-tr.clientWidth,p=m>0?tr.scrollLeft/m:0,i=Math.round(p*(n-1));nb.textContent=pad(i+1);f.style.transform='scaleX('+((i+1)/n)+')';if(p>.02)hint.style.opacity=0}
 tr.addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(upd)},{passive:true});upd();
 cs.forEach(function(c){c.removeAttribute('aria-hidden')})}
@@ -41,8 +41,8 @@ function count(list){if(!list.length||RM||!IO)return;var io=new IntersectionObse
 function fr(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/d),e=1-Math.pow(1-k,4);n.textContent=Math.round(to*e).toLocaleString('en-US')+suf;if(k<1)requestAnimationFrame(fr);else n.textContent=s}requestAnimationFrame(fr)})},{threshold:.6});list.forEach(function(x){io.observe(x)})}
 
 /* section menu: bring the current page's chip into view */
-var ch=q('.t-chips'),cur=ch&&q('.w--current,[aria-current]',ch);
-if(cur)ch.scrollLeft=Math.max(0,cur.getBoundingClientRect().left-ch.getBoundingClientRect().left-22);
+qa('.t-chips,.t-sec-tight .t-wrap-div-2').forEach(function(ch){var cur=q('.w--current,[aria-current],.t-chip-4',ch);
+if(cur)ch.scrollLeft=Math.max(0,cur.getBoundingClientRect().left-ch.getBoundingClientRect().left-22)});
 
 /* About */
 var story=q('.t-seq-text');if(story)rail(story,'.t-seq-t');
@@ -54,6 +54,10 @@ count(qa('.t-stats-b'));
 
 /* Product pages */
 if(seg==='products'){var steps=q('.t-steps');if(steps)rail(steps,'.t-steps-li');count(qa('.t-spec-tr:nth-child(2) .t-spec-td-2'))}
+
+/* Process, Leadership, Sustainability */
+if(seg==='process')qa('.wk-steps').forEach(function(s){rail(s,'.wk-t')});
+if(seg==='leadership'||seg==='sustainability')qa('.t-wrap-grid-g3').forEach(function(s){rail(s,':scope>*')});
 
 /* action bar and reading line */
 var rd=el('i','tcm-read');D.body.appendChild(rd);
