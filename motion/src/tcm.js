@@ -1,15 +1,15 @@
-/* Trimcraft phone layout 1.1.0
+/* Trimcraft phone layout 1.2.0
    Acts only on screens 767px wide and below, never on the home page.
    To switch it off: remove the site script "tcmobile" in Webflow and publish. */
 (function(){
 var D=document,W=window,H=D.documentElement,L=W.location,P=L.pathname.replace(/\/+$/,'')||'/';
 if(P==='/'||P==='/about-phone-preview'||H.classList.contains('tcm'))return;
 if(!W.matchMedia||!W.matchMedia('(max-width:767px)').matches)return;
-/* preview gate: until sign-off the layout only shows when the address carries ?m=2 */
+/* preview gate: when true the layout only shows with ?m=2 in the address (off since go-live) */
 var GATE=__GATE__;
 if(GATE&&!/[?&]m=2(?:&|$)/.test(L.search))return;
 var seg=(P.split('/')[1]||'').replace(/[^a-z0-9-]/gi,'');
-H.classList.add('tcm');if(seg)H.classList.add('tcm-'+seg);H.setAttribute('data-tcm','1.1.0');
+H.classList.add('tcm');if(seg)H.classList.add('tcm-'+seg);H.setAttribute('data-tcm','1.2.0');
 var css=D.createElement('style');css.id='tcm-css';css.textContent=__CSS__;(D.head||H).appendChild(css);
 
 function ready(f){if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',f);else f()}
