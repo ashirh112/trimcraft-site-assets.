@@ -1,0 +1,118 @@
+html.tcm{--tcm-g:clamp(22px,4.2vw,72px);--tcm-e:cubic-bezier(.16,1,.3,1)}
+@media screen and (max-width:767px){
+/* ================= core, every page ================= */
+html body .tc-wa-fab{display:none!important}
+html body .t-sec,html body .t-sec-white{padding-top:56px;padding-bottom:56px}
+html body .t-sec-head{margin-bottom:26px;row-gap:12px}
+html body .t-close{padding-top:64px;padding-bottom:64px}
+/* split hero: photo a little shorter so it shows sooner */
+html body .t-hero-hero-split .t-ph-sh{aspect-ratio:5/4;margin-top:6px}
+html body .t-hero-hero-split .t-ph-sh-img{width:100%;height:100%;object-fit:cover}
+/* section menu: one row that swipes */
+html body .t-sec-tight-2{padding-top:18px;padding-bottom:4px}
+html body .t-chips{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--tcm-g);margin-inline:calc(-1*var(--tcm-g));padding:6px var(--tcm-g);scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 36px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 36px),transparent 100%)}
+html body .t-chips::-webkit-scrollbar{display:none}
+html body .t-chips>*{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
+/* swipe cards: shared track */
+html body .t-seq-text,html.tcm-products body .t-steps,html.tcm-products body .t-grid-g3{display:flex;align-items:stretch;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--tcm-g);margin-inline:calc(-1*var(--tcm-g));padding:10px var(--tcm-g) 34px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body .t-seq-text::-webkit-scrollbar,html.tcm-products body .t-steps::-webkit-scrollbar,html.tcm-products body .t-grid-g3::-webkit-scrollbar{display:none}
+/* swipe cards: shared card */
+html.js body .t-seq-t,html body .t-seq-t,html.tcm-products body .t-steps-li{flex:0 0 84%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;min-height:330px;padding:26px 24px 30px!important;border:0!important;border-radius:18px 46px 18px 18px;background:#fff;box-shadow:0 34px 44px -34px rgba(14,28,48,.55),0 0 0 1px rgba(23,43,70,.05)}
+@supports (animation-timeline:view()){
+html body .t-seq-t,html.tcm-products body .t-steps-li{animation:tcmcard linear both;animation-timeline:view(inline);animation-range:cover 0% cover 100%}
+@keyframes tcmcard{0%,100%{scale:.92;opacity:.5}42%,58%{scale:1;opacity:1}}
+}
+.tcm-rail{display:flex;align-items:center;gap:14px;margin-top:-10px;padding:0 2px}
+.tcm-rail-n{font-size:13px;font-weight:800;letter-spacing:.04em;color:#172B46;font-variant-numeric:tabular-nums;min-width:52px}
+.tcm-rail-n b{color:#B66A43}
+.tcm-rail-t{position:relative;flex:1;height:2px;background:rgba(23,43,70,.14);border-radius:2px}
+.tcm-rail-f{position:absolute;inset:0;background:#B66A43;border-radius:2px;transform-origin:0 50%;transform:scaleX(.2);transition:transform .35s var(--tcm-e)}
+.tcm-rail-h{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#444D57;transition:opacity .4s}
+.tcm-rail-h svg{width:16px;height:16px;animation:tcmnudge 1.6s var(--tcm-e) infinite}
+@keyframes tcmnudge{0%,100%{translate:0 0}50%{translate:5px 0}}
+@keyframes tcmin{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+.tcm-more{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:2px 0 6px;padding:0;border:0;background:none;font:inherit;font-size:15px;font-weight:800;color:#172B46;text-decoration:underline;text-decoration-color:#B66A43;text-decoration-thickness:2px;text-underline-offset:5px}
+.tcm-more svg{width:14px;height:14px;transition:rotate .35s var(--tcm-e)}
+.tcm-open .tcm-more svg{rotate:180deg}
+/* action bar and reading line */
+.tcm-bar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:850;display:flex;gap:8px;padding:7px;border-radius:999px;background:rgba(14,28,48,.9);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:0 18px 40px -14px rgba(14,28,48,.75),inset 0 0 0 1px rgba(255,255,255,.14);transform:translateY(160%);transition:transform .6s var(--tcm-e)}
+.tcm-bar.on{transform:none}
+.tcm-bar a{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;font-size:15px;font-weight:800;line-height:1;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:scale .18s var(--tcm-e)}
+.tcm-bar a:active{scale:.97}
+.tcm-bar .tcm-q{background:#fff;color:#172B46}
+.tcm-bar .tcm-w{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.tcm-bar svg{width:18px;height:18px;flex:none}
+.tcm-bar .tcm-dn svg{rotate:90deg}
+body:has(.t-sheet.open) .tcm-bar{transform:translateY(160%)}
+.tcm-read{position:fixed;left:0;right:0;top:0;height:3px;z-index:950;background:#B66A43;transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+
+/* ================= About ================= */
+html body .t-seq{padding:22px 0 30px!important;overflow:hidden}
+html body .t-seq-t .t-seq-yr{font-size:clamp(44px,14.5vw,60px)!important;margin-bottom:auto;padding-bottom:34px;color:#172B46}
+html body .t-seq-t:nth-child(4) .t-seq-yr{font-size:clamp(38px,12vw,50px)!important}
+html body .t-seq-t .t-seq-t-h2{font-size:24px;line-height:1.1}
+html body .t-seq-t .t-seq-t-p{font-size:17px;line-height:1.55;margin-bottom:0}
+html body .t-seq-t:last-child{background:#172B46;color:#fff}
+html body .t-seq-t:last-child :is(.t-seq-yr,.t-seq-t-h2){color:#fff}
+html body .t-seq-t:last-child .t-seq-t-p{color:rgba(255,255,255,.82)}
+html body .t-stats{row-gap:30px}
+html body .ab-sec{padding-top:56px;padding-bottom:56px}
+html.tcm body .ab-p~.ab-p{display:none}
+html.tcm body .tcm-open .ab-p~.ab-p{display:block;animation:tcmin .5s var(--tcm-e) both}
+html body .ab-facts{display:block;margin-top:18px;border-top:1px solid rgba(23,43,70,.12)}
+html body .ab-fact{display:flex;flex-direction:row;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid rgba(23,43,70,.12)}
+html body .ab-fact-b{flex:0 0 112px;font-size:28px;line-height:1}
+html body .ab-fact-s{font-size:14.5px;line-height:1.35}
+html body .ab-fact-s br{display:none}
+html body .ab-cert{margin-top:34px;padding:26px 22px 24px}
+html body .ab-list{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+html body .ab-li{padding:13px 0}
+html body .ab-li-b{font-size:15px;line-height:1.2}
+html body .ab-li-s{font-size:12.5px;line-height:1.3}
+
+/* ================= Product pages ================= */
+/* the numbers: four tiles, then the remaining rows */
+html.tcm-products body .t-wrap-grid-g2{row-gap:52px;grid-template-columns:minmax(0,1fr)}
+html.tcm-products body .t-spec-2{display:block;margin-top:22px}
+html.tcm-products body .t-spec-tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+html.tcm-products body .t-spec-tr{order:2;grid-column:1/-1;display:flex;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px solid rgba(23,43,70,.12)}
+html.tcm-products body .t-spec-tr{min-width:0}
+html.tcm-products body .t-spec-tr>*{display:block;width:auto;min-width:0;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+html.tcm-products body .t-spec-th-2{flex:0 0 108px;font-size:13.5px;line-height:1.35}
+html.tcm-products body .t-spec-td-2{flex:1 1 0;font-size:15.5px;line-height:1.4}
+html.tcm-products body .t-spec-tr:first-child{margin-top:10px;border-top:1px solid rgba(23,43,70,.12)}
+html.tcm-products body .t-spec-tr:nth-child(n+2):nth-child(-n+5){order:1;grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:108px;padding:14px 14px 15px;border:0;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgba(23,43,70,.06),0 20px 26px -24px rgba(14,28,48,.5)}
+html.tcm-products body .t-spec-tr:nth-child(n+2):nth-child(-n+5) .t-spec-th-2{flex:none;font-size:11.5px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}
+html.tcm-products body .t-spec-tr:nth-child(n+2):nth-child(-n+5) .t-spec-td-2{flex:none;font-size:19px;line-height:1.15;font-weight:800;letter-spacing:-.01em;color:#172B46}
+html.tcm-products body .t-spec-tr:nth-child(2):nth-child(2):nth-child(2){background:#172B46}
+html.tcm-products body .t-spec-tr:nth-child(2):nth-child(2):nth-child(2) .t-spec-th-2{color:rgba(255,255,255,.72)}
+html.tcm-products body .t-spec-tr:nth-child(2):nth-child(2):nth-child(2) .t-spec-td-2{color:#fff}
+/* how it is made: one card per step */
+html.tcm-products body .t-steps{margin-top:14px;border:0}
+html.tcm-products body .t-steps-li{flex-basis:80%;min-height:250px}
+html.tcm-products body .t-steps-li::before{margin-bottom:auto;padding:0 0 30px;font-size:clamp(40px,13vw,54px);line-height:1;letter-spacing:-.03em;color:#172B46}
+html.tcm-products body .t-steps-strong{font-size:21px;line-height:1.15}
+html.tcm-products body .t-steps-span{margin-top:8px;font-size:15.5px}
+html.tcm-products body .t-steps-li:last-child{background:#172B46;color:#fff}
+html.tcm-products body .t-steps-li:last-child::before{color:#fff}
+html.tcm-products body .t-steps-li:last-child .t-steps-span{color:rgba(255,255,255,.82)}
+html.tcm-products body .t-txt-2{margin-top:14px}
+/* related products: a row that swipes, next card peeking in */
+html.tcm-products body .t-grid-g3{padding-top:4px;padding-bottom:10px}
+html.tcm-products body .t-grid-g3>*{flex:0 0 74%;scroll-snap-align:start}
+}
+@media screen and (max-width:479px){
+/* product hero: title, photo, then the line and the buttons */
+html.tcm-products body .t-hero-hero-split .t-wrap-4{display:flex;flex-direction:column;align-items:stretch;row-gap:0}
+html.tcm-products body .t-hero-hero-split .t-wrap-4>div:first-child{display:contents}
+html.tcm-products body .t-hero-hero-split .t-ph-sh{order:1;width:100%;max-width:none;margin:24px 0 0}
+html.tcm-products body .t-hero-hero-split .t-lede-serif{order:2;margin-top:24px}
+html.tcm-products body .t-hero-hero-split .t-acts{order:3;margin-top:24px}
+html.tcm-products body .t-hero-hero-split{padding-bottom:52px}
+/* examples: two across */
+html.tcm-products body .t-grid-g4{grid-template-columns:1fr 1fr;column-gap:12px;row-gap:20px}
+html.tcm-products body .t-card-3{row-gap:9px}
+html.tcm-products body .t-card-3 .t-card-p{font-size:13.5px;line-height:1.35}
+}
+@media screen and (min-width:768px){.tcm-bar,.tcm-rail,.tcm-more,.tcm-read{display:none!important}}
+@media (prefers-reduced-motion:reduce){.tcm-bar,.tcm-rail-f{transition:none}.tcm-rail-h svg{animation:none}html body .t-seq-t,html.tcm-products body .t-steps-li{animation:none!important}}
