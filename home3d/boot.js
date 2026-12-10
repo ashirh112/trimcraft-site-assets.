@@ -65,7 +65,8 @@
   var EARLY = false;
   try {
     var navE = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    EARLY = phone && !(navE && navE.type === 'back_forward') && !/[?&]early=0/.test(location.search);
+    // phones now get the loader too, so the scene is fully warmed up before it shows (the still-picture opening stays available with ?early=1)
+    EARLY = phone && !(navE && navE.type === 'back_forward') && /[?&]early=1/.test(location.search);
   } catch (e) { EARLY = false; }
   var earlyCss = null;
   function earlyOff() {
@@ -753,7 +754,7 @@
     };
     try { if (!backTarget()) W.__tcMkPoster(); } catch (e) {}
     // the page was slow to get here and the plain wordmark is already showing: the loader starts on the finished wordmark
-    if (performance.now() > 1700) W.__tcInkDur = 1;
+    W.__tcEarlyOn = EARLY;
     start();
     /* The graphics context is opened now, behind the loader, while the scene's scripts are still downloading, with
        exactly the settings the scene asks for (so the scene picks up this same context instead of opening one later). */
