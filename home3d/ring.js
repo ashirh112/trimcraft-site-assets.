@@ -120,7 +120,7 @@
     // the section was off screen: replay the arrival, deck fused at the front
     if (!st.lastT || t - st.lastT > 400) st.eased = c;
     // the section was off screen: the deck waits fused at the front and spreads once it shows
-    if (fade < 0.05 || !st.lastT || t - st.lastT > 2500) st.entry = st.reduce ? 1 : 0;
+    if (fade < 0.05 || !st.lastT) st.entry = st.reduce ? 1 : 0;
     else if (fade > 0.3) st.entry = Math.min(1, st.entry + Math.min(t - st.lastT, 250) / ENTRY_MS);
     st.lastT = t; st.clock += dt;
     var spread = inOut(st.entry);
