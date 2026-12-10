@@ -1204,3 +1204,6 @@ html.tc3d .tc3d-root .hud .counter b{display:none}
 html.tc3d .tc3d-root .boxview figure{padding:6px 6px 22px;border-radius:14px 60px 14px 14px}
 html.tc3d .tc3d-root .boxview img{border-radius:9px 55px 9px 9px}
 html.tc3d .tc3d-root .boxview figcaption{margin:18px 18px 0;padding-top:0;border-top:0}
+/* product list with numbers: room for the longest name ("Barcode and price stickers") at full size, so its end is not cut off */
+@media (min-width:901px){html.tc3d .tc3d-root .pdrum{width:min(560px,46vw)}}
+@media (min-width:901px) and (max-width:1199px){html.tc3d .tc3d-root .pdrum .plist li[data-k] b{transform:scale(calc(1 + var(--g) * .7))}}
