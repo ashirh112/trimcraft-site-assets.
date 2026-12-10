@@ -1208,3 +1208,5 @@ html.tc3d .tc3d-root .boxview figcaption{margin:18px 18px 0;padding-top:0;border
 @media (min-width:821px){html.tc3d .tc3d-root .pdrum{width:min(560px,46vw)}}
 @media (min-width:821px) and (max-width:1199px){html.tc3d .tc3d-root .pdrum .plist li[data-k] b{transform:scale(calc(1 + var(--g) * .7))}}
 @media (min-width:821px) and (max-width:940px){html.tc3d .tc3d-root .pdrum .plist li[data-k] b{transform:scale(calc(1 + var(--g) * .48))}}
+/* process menu: two workflows, one under the other */
+html.tc3d .tc3d-root .mm-steps{grid-template-columns:1fr;min-width:340px;gap:6px}
