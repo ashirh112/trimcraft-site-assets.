@@ -1232,4 +1232,4 @@ html.tc3d .tc3d-root .tc-pg{background-position:40px center}
 html.tc3d .tc3d-root .hud .counter b{display:none}
 /* phones: the quote button in the header leaves clear room between its words and its arrow; the narrowest phones show the words alone */
 @media (max-width:430px){html.tc3d .tc3d-root header nav .cta{padding:0 26px}}
-@media (max-width:359px){html.tc3d .tc3d-root header nav .cta{padding:0 13px}html.tc3d .tc3d-root header nav .cta .fb-a{display:none}html.tc3d .tc3d-root header nav .cta .fb-t{transform:none!important}}
+@media (max-width:374px){html.tc3d .tc3d-root header nav .cta{padding:0 14px}html.tc3d .tc3d-root header nav .cta .fb-a{display:none}html.tc3d .tc3d-root header nav .cta .fb-t{transform:none!important}}
