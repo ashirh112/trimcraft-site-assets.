@@ -663,9 +663,10 @@
     else W.scrollTo(0, y);
   }
 
-  // product pages for the eight products in the products section, in their order
+  // product pages for the eleven products in the products section, in their order
   var PROD = ['/product-families/paper-boxes', '/products/gift-and-rigid-boxes', '/product-families/corrugated-boxes',
-    '/products/heat-transfer-labels', '/products/pad-prints', '/products/hang-tags', '/products/barcode-stickers', '/products/tissue-paper'];
+    '/products/food-packaging', '/products/heat-transfer-labels', '/products/pad-prints', '/products/hang-tags', '/products/taffeta-labels',
+    '/products/barcode-stickers', '/products/tissue-paper', '/products/printed-booklets'];
   W.__tcProdUrl = function (k) { return PROD[k] || '/all-products'; };
   function wire() {
     var sk = D.querySelector('.tc-skipprod'), pd = D.querySelector('.pdrum');
