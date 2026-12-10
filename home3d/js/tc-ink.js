@@ -202,13 +202,13 @@
       // tell the drawing thread when the scene is ready (or the loader has been released some other way)
       /* tell the drawing thread to gather once the scene is ready AND has settled: its first frames behind the loader
          upload pictures and build shaders, so the wordmark waits for a run of steady frames (phones wait a little longer) */
-      var mob = window.TC_MOBILE || (window.innerWidth || 1200) < 768, MIN = mob ? 900 : 350, MAX = mob ? 4500 : 2500, NEED = mob ? 20 : 12;
+      var mob = window.TC_MOBILE || (window.innerWidth || 1200) < 768, MIN = mob ? 900 : 350, MAX = mob ? 3500 : 2500, NEED = mob ? 20 : 12, OK = mob ? 40 : 30;
       var iv = setInterval(function () {
         if (!window.__tcReadyAt && !finished) return;
         clearInterval(iv);
         var t0 = performance.now(), lastF = 0, run = 0;
         (function watch(now) {
-          if (lastF) run = (now - lastF) < 26 ? run + 1 : 0;
+          if (lastF) run = (now - lastF) < OK ? run + 1 : 0;
           lastF = now;
           var el = now - t0;
           if (finished || el >= MAX || (el >= MIN && run >= NEED)) { try { wk.postMessage({ go: 1 }); } catch (x) {} return; }
