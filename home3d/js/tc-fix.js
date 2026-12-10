@@ -357,3 +357,23 @@ function __tcOnce(fn) { var q = 0; return function () { if (q) return; q = 1; re
   setInterval(sync, 250);
   sync();
 })();
+
+/* Short laptop screens (e.g. a 14-inch MacBook with the browser bars showing): the About block is taller than the
+   space under the header, so its heading slid up under the logo. Below 900px of height the block is set a little
+   tighter and sits just under the header instead of dead centre. */
+(function () {
+  try {
+    var css = '@media (min-width:761px) and (max-height:900px){' +
+      'html.tc3d .tc3d-root .blk.l{top:calc(50% + 30px)}' +
+      'html.tc3d .tc3d-root .blk.about h2{font-size:clamp(36px,6.2vh,56px)!important;line-height:1.04!important}' +
+      'html.tc3d .tc3d-root .blk.about .lede{font-size:clamp(15px,2.2vh,19.6px);margin-top:10px}' +
+      'html.tc3d .tc3d-root .blk.about .tl{margin-top:clamp(14px,2.4vh,34px)}' +
+      'html.tc3d .tc3d-root .blk.about .tl li{padding:clamp(7px,1.15vh,14px) 0}' +
+      'html.tc3d .tc3d-root .blk.about .tl b,html.tc3d .tc3d-root .blk.about .tl span{font-size:clamp(13px,1.8vh,15px)}' +
+      'html.tc3d .tc3d-root .blk.about .tc-ach{margin-top:clamp(12px,2vh,22px)}' +
+      'html.tc3d .tc3d-root .blk.about .tc-ach-i{padding:clamp(10px,1.5vh,14px) 14px}' +
+      'html.tc3d .tc3d-root .blk.about .tc-ach-i b{font-size:clamp(15px,2.2vh,19px)}' +
+      'html.tc3d .tc3d-root .blk.about .tc-ach-i span{font-size:clamp(12px,1.6vh,13.5px)}}';
+    var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+  } catch (e) {}
+})();
