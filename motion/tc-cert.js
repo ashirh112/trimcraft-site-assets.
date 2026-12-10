@@ -5,10 +5,10 @@
   var M = [
     [/ISO/, '6b0eeb3874e489b6be6c4065_trimcraft-certificate-iso-9001', '6b0eeb3874e489b6be6c4050_trimcraft-certificate-iso-9001-card', 'Quality management'],
     [/OEKO/, '6b0eeb382f9d8a202fd0a04b_trimcraft-certificate-oeko-tex', '6b0eeb387fbe01312a6a071e_trimcraft-certificate-oeko-tex-card', 'Tested for harmful substances'],
-    [/FSC/, '6b0eeb3674e489b6be6c3e7c_trimcraft-certificate-fsc', '6b0eeb36524519d46e774c3a_trimcraft-certificate-fsc-card', 'Chain of custody'],
-    [/GRS/, '6b0eeb366968c3077bddd000_trimcraft-certificate-grs', '6b0eeb140973328d587ea907_trimcraft-certificate-grs-card', 'Recycled content'],
-    [/FEM/, '6b0eeb37524519d46e774cc7_trimcraft-certificate-higg-fem', '6b0eeb377fbe01312a6a068a_trimcraft-certificate-higg-fem-card', 'Environmental module'],
-    [/FSLM/, '6b0eeb3774e489b6be6c4031_trimcraft-certificate-higg-fslm', '6b0eeb37524519d46e774cd5_trimcraft-certificate-higg-fslm-card', 'Social and labour module']
+    [/FSC/, '6b0eeb3674e489b6be6c3e7c_trimcraft-certificate-fsc', '6b0eeb36524519d46e774c3a_trimcraft-certificate-fsc-card', 'Responsibly sourced board'],
+    [/GRS/, '6b0eeb366968c3077bddd000_trimcraft-certificate-grs', '6b0eeb140973328d587ea907_trimcraft-certificate-grs-card', 'Recycled content, verified'],
+    [/FEM/, '6b0eeb37524519d46e774cc7_trimcraft-certificate-higg-fem', '6b0eeb377fbe01312a6a068a_trimcraft-certificate-higg-fem-card', 'Facility environmental module'],
+    [/FSLM/, '6b0eeb3774e489b6be6c4031_trimcraft-certificate-higg-fslm', '6b0eeb37524519d46e774cd5_trimcraft-certificate-higg-fslm-card', 'Facility social and labour module']
   ];
   var E = 'cubic-bezier(.16,1,.3,1)';
   var CSS = [
