@@ -16,7 +16,8 @@
     setTimeout(function () {
       if (!document.querySelector('.loader')) return;
       // the loader's own reveal removes it; this only steps in if that has not happened a while after the wordmark finished
-      if (window.__tcTL && (window.__tcInk || n >= 8)) uncover(false); else if (!window.__tcTL && n >= 20) uncover(true); else check(n + 1);
+      if (window.__tcInk && !check.at) check.at = n;
+      if (window.__tcTL && ((check.at && n - check.at >= 3) || n >= 10)) uncover(false); else if (!window.__tcTL && n >= 20) uncover(true); else check(n + 1);
     }, n ? 1000 : cap);
   })(0);
   window.addEventListener('error', function (ev) {
