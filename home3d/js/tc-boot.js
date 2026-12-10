@@ -316,7 +316,10 @@
     var idleTimer = 0, held = false, canvasOn = true, canvasSeen = false;
     function moving() {
       var tl = window.__tcTL;
-      return !!(tl && tl.isActive && tl.isActive());
+      // the scene is still settling on its own (the machine easing into place after the reveal, or the camera catching
+      // up with the page): keep drawing until it rests, so it never freezes half-way and waits for a touch
+      var R = window.__tcRevealAt;
+      return !!(tl && tl.isActive && tl.isActive()) || (R && performance.now() - R < 5000) || !!(window.__tcBusy && window.__tcBusy());
     }
     function pause() {
       held = true;
