@@ -211,7 +211,7 @@
            a chapter stutters while it does that work). Then it goes back to where the page is. */
         var P = [.09, .16, .24, .33, .4, .47, .55, .63, .7, .76, .82, .88, .94, .99], pi = 0, back = null, fr = 0, sk = null;
         // the scene is normally left undrawn while the loader lifts; it is drawn for the pre-roll and then left as it was
-        function done2() { if (back !== null && window.__tcSetP) window.__tcSetP(back); if (sk !== null) window.__tcSkip = sk; settle(); }
+        function done2() { if (back !== null && window.__tcSetP) window.__tcSetP(back); if (sk !== null) window.__tcSkip = false; /* keep drawing: putting the pause back could outlast its own timer */ settle(); }
         (function roll() {
           if (finished || !window.__tcSetP) return done2();
           if (window.__tcHold) return requestAnimationFrame(roll);
