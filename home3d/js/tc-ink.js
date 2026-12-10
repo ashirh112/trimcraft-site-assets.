@@ -209,11 +209,14 @@
         /* pre-roll: behind the loader the scene is drawn once at every chapter of the story, so the graphics chip has
            built and uploaded what each part needs before the visitor scrolls there (otherwise the first pass through
            a chapter stutters while it does that work). Then it goes back to where the page is. */
-        var P = [.09, .16, .24, .33, .4, .47, .55, .63, .7, .76, .82, .88, .94, .99], pi = 0, back = null, fr = 0;
+        var P = [.09, .16, .24, .33, .4, .47, .55, .63, .7, .76, .82, .88, .94, .99], pi = 0, back = null, fr = 0, sk = null;
+        // the scene is normally left undrawn while the loader lifts; it is drawn for the pre-roll and then left as it was
+        function done2() { if (back !== null && window.__tcSetP) window.__tcSetP(back); if (sk !== null) window.__tcSkip = sk; settle(); }
         (function roll() {
-          if (finished || !window.__tcSetP) { if (back !== null && window.__tcSetP) window.__tcSetP(back); return settle(); }
-          if (window.__tcSkip || window.__tcHold) return requestAnimationFrame(roll);
-          if (fr++ % 2 === 0) { var o = window.__tcSetP(pi < P.length ? P[pi] : back); if (back === null) back = o; if (pi++ >= P.length) return requestAnimationFrame(function () { requestAnimationFrame(settle); }); }
+          if (finished || !window.__tcSetP) return done2();
+          if (window.__tcHold) return requestAnimationFrame(roll);
+          if (sk === null) { sk = !!window.__tcSkip; window.__tcSkip = false; }
+          if (fr++ % 2 === 0) { var o = window.__tcSetP(pi < P.length ? P[pi] : back); if (back === null) back = o; if (pi++ >= P.length) return requestAnimationFrame(function () { requestAnimationFrame(done2); }); }
           requestAnimationFrame(roll);
         })();
       }, 40);
