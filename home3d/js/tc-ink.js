@@ -206,6 +206,18 @@
       var iv = setInterval(function () {
         if (!window.__tcReadyAt && !finished) return;
         clearInterval(iv);
+        /* pre-roll: behind the loader the scene is drawn once at every chapter of the story, so the graphics chip has
+           built and uploaded what each part needs before the visitor scrolls there (otherwise the first pass through
+           a chapter stutters while it does that work). Then it goes back to where the page is. */
+        var P = [.09, .16, .24, .33, .4, .47, .55, .63, .7, .76, .82, .88, .94, .99], pi = 0, back = null, fr = 0;
+        (function roll() {
+          if (finished || !window.__tcSetP) { if (back !== null && window.__tcSetP) window.__tcSetP(back); return settle(); }
+          if (window.__tcSkip || window.__tcHold) return requestAnimationFrame(roll);
+          if (fr++ % 2 === 0) { var o = window.__tcSetP(pi < P.length ? P[pi] : back); if (back === null) back = o; if (pi++ >= P.length) return requestAnimationFrame(function () { requestAnimationFrame(settle); }); }
+          requestAnimationFrame(roll);
+        })();
+      }, 40);
+      function settle() {
         var t0 = performance.now(), lastF = 0, run = 0;
         (function watch(now) {
           if (lastF) run = (now - lastF) < OK ? run + 1 : 0;
@@ -214,7 +226,7 @@
           if (finished || el >= MAX || (el >= MIN && run >= NEED)) { try { wk.postMessage({ go: 1 }); } catch (x) {} return; }
           requestAnimationFrame(watch);
         })(t0);
-      }, 40);
+      }
       wk.postMessage({ cv: off, W: W, H: H, dpr: dpr, dots: dots, A: 650, G: 950, d: pathEl.getAttribute('d'), lx: lx, ly: ly, lw: lw, lh: lh, VW: VW, VH: VH }, [off]);
       return true;
     } catch (e) { end(); return true; } // the canvas may already be handed over: show the wordmark and go on
