@@ -1228,3 +1228,5 @@ html.tc3d .tc3d-root .pdrum{bottom:126px}
 }
 /* phone menu: the pattern is anchored so its copper arc sits to the right of the menu words on every phone width (centred, it landed on "Our work" on narrower phones) */
 html.tc3d .tc3d-root .tc-pg{background-position:40px center}
+/* the chapter name at the foot of the screen stands without a number */
+html.tc3d .tc3d-root .hud .counter b{display:none}
