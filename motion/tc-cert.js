@@ -24,7 +24,7 @@
     '@media (hover:hover) and (pointer:fine){.cert-chips-slot a.cert-chip.tcc:hover{transform:translate3d(0,-6px,0);box-shadow:0 26px 44px -24px rgba(14,28,48,.55)}',
     '.cert-chips-slot a.cert-chip.tcc:hover .tcc-im img{transform:scale(1.04)}}',
     '@media (max-width:991px){.cert-chips-slot .cert-list{grid-template-columns:repeat(3,minmax(0,1fr))}}',
-    '@media (max-width:767px){.cert-chips-slot .cert-list{display:flex!important;flex-wrap:nowrap!important;gap:12px!important;overflow-x:auto;scroll-snap-type:x mandatory;',
+    '@media (max-width:767px){.cert-chips-slot .cert-list{display:flex!important;flex-wrap:nowrap!important;gap:12px!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;',
     'margin:8px -20px 0;padding:4px 20px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
     '.cert-chips-slot .cert-list::-webkit-scrollbar{display:none}',
     '.cert-chips-slot .cert-list>.w-dyn-item{flex:0 0 42%;scroll-snap-align:start}}',
