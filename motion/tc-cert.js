@@ -13,7 +13,7 @@
   var E = 'cubic-bezier(.16,1,.3,1)';
   var CSS = [
     '.cert-chips-slot .cert-list{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px!important;margin-top:8px}',
-    '.cert-chips-slot .cert-list>.w-dyn-item{min-width:0}',
+    '.cert-chips-slot .cert-list>.w-dyn-item{min-width:0;display:flex}.cert-chips-slot .cert-list>.w-dyn-item>a{flex:1}',
     '.cert-chips-slot a.cert-chip.tcc{display:flex!important;flex-direction:column;align-items:stretch;gap:10px;height:auto!important;width:100%;padding:10px 10px 14px!important;',
     'background:#fff!important;border:1px solid rgba(23,43,70,.1)!important;border-radius:6px 18px 6px 6px!important;color:#172B46!important;text-align:left;white-space:normal!important;',
     'box-shadow:0 14px 30px -22px rgba(14,28,48,.5);cursor:zoom-in;transition:transform .45s ' + E + ',box-shadow .45s ' + E + '}',
