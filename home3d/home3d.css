@@ -1210,3 +1210,6 @@ html.tc3d .tc3d-root .boxview figcaption{margin:18px 18px 0;padding-top:0;border
 @media (min-width:821px) and (max-width:940px){html.tc3d .tc3d-root .pdrum .plist li[data-k] b{transform:scale(calc(1 + var(--g) * .48))}}
 /* process menu: two workflows, one under the other */
 html.tc3d .tc3d-root .mm-steps{grid-template-columns:1fr;min-width:340px;gap:6px}
+
+/* headlines: room between lines, so descenders (g, p, y) never touch the line below */
+html.tc3d .tc3d-root div:where(.tc-h1),html.tc3d .tc3d-root h2,html.tc3d .tc3d-root h3,html.tc3d .tc3d-root #tc-sus h2,html.tc3d .tc3d-root .contact h2{line-height:1.12}
