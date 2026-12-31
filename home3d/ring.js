@@ -9,7 +9,7 @@
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var inOut = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
-  var MAXC = 12;
+  var MAXC = 24;
   // all sizes are multiples of the tag width
   var SPACING = 1.42;   // centre to centre along the arc, in tag lengths along the arc
   var FUSE = 0.09;      // blend between neighbouring tags
