@@ -667,7 +667,7 @@
   var PROD = ['/products/window-boxes', '/products/hanger-boxes', '/products/slider-boxes', '/products/sleeve-boxes',
     '/products/bands', '/products/gift-and-rigid-boxes', '/products/food-packaging', '/product-families/corrugated-boxes',
     '/products/cascades', '/products/heat-transfer-labels', '/products/pad-prints', '/products/hang-tags',
-    '/products/inlay-cards', '/products/care-labels', '/products/taffeta-labels', '/products/barcode-stickers',
+    '/products/inlay-cards', '/products/labels', '/products/taffeta-labels', '/products/barcode-stickers',
     '/products/tissue-paper', '/products/printed-booklets'];
   W.__tcProdUrl = function (k) { return PROD[k] || '/all-products'; };
   function wire() {
